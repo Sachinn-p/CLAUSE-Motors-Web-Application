@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-clause-navy: #0D2B52;
+  --color-clause-navy-deep: #091E3A;
+  --color-clause-blue: #1456A0;
+  --color-clause-green: #237A2C;
+  --color-clause-green-hover: #1B6222;
+  --color-clause-green-tint: #EDF6EE;
+  --color-clause-mist: #F4F7FA;
+  --color-clause-mist-alt: #EBF0F6;
+  --color-clause-line: #E2E8F0;
+  --color-clause-ink: #1E293B;
+  --color-clause-muted: #526071;
+  --color-clause-amber: #9A5B06;
+  --color-clause-amber-tint: #FEF6E7;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-clause-ink);
+    background-color: #ffffff;
+    scroll-behavior: smooth;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--color-clause-navy);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-clause-blue);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.clause-container {
+  width: 100%;
+  max-width: 1312px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .clause-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .clause-container {
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
+}
+
+.price-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

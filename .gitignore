@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+data/.session-secret
+
+# Runtime database backups & local session state
+data/store.json
+data/store.bak.json
+data/*.tmp
+
+# Test / browser tooling artifacts
+.playwright-mcp/
+*.log
+npm-debug.log*
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
