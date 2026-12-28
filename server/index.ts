@@ -515,6 +515,39 @@ app.get('/api/admin/media', requireAdmin, async (_req, res) => {
   res.json({ assets });
 });
 
+app.delete('/api/admin/media', requireAdmin, async (req, res) => {
+  const parsed = z.object({ url: z.string().min(1).max(500) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Image URL is required.' });
+    return;
+  }
+  const url = parsed.data.url;
+  const publicModelsRoot = path.resolve(process.cwd(), 'public/images/models');
+  let target: string | null = null;
+  if (url.startsWith('/images/models/')) {
+    target = safeResolve(publicModelsRoot, url.slice('/images/models/'.length));
+  } else if (url.startsWith('/media/hold/')) {
+    target = safeResolve(UPLOADS_DIR, url.slice('/media/hold/'.length));
+  } else if (url.startsWith('/uploads/')) {
+    target = safeResolve(UPLOADS_DIR, url.slice('/uploads/'.length));
+  }
+  if (!target || !/\.(webp|png|jpe?g)$/i.test(target) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    res.status(404).json({ error: 'Image not found.' });
+    return;
+  }
+  const store = await readStore();
+  const usedBy = store.models.filter((m) => m.images.some((img) => img.url === url)).map((m) => m.code);
+  if (usedBy.length) {
+    res.status(409).json({ error: `Image is in use by ${usedBy.join(', ')}. Remove it from the model first.` });
+    return;
+  }
+  fs.unlinkSync(target);
+  const user = (req as express.Request & { adminUser: AdminUser }).adminUser;
+  logActivity(store, user.name, 'Deleted image', path.basename(target));
+  await writeStore(store);
+  res.json({ ok: true });
+});
+
 app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   const parsed = settingsSchema.safeParse(req.body);
   if (!parsed.success) {

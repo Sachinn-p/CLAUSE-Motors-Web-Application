@@ -99,6 +99,11 @@ export const api = {
     });
   },
   getMedia: () => request<{ assets: MediaAsset[] }>('/api/admin/media'),
+  deleteMedia: (url: string) =>
+    request<{ ok: boolean }>('/api/admin/media', {
+      method: 'DELETE',
+      body: JSON.stringify({ url }),
+    }),
   updateSettings: (settings: Omit<BusinessSettings, 'updatedAt'>) =>
     request<{ settings: BusinessSettings }>('/api/admin/settings', {
       method: 'PUT',

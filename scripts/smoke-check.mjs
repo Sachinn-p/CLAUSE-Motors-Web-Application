@@ -80,6 +80,37 @@ async function run() {
   });
   assert.equal(restoreRes.status, 200, 'Model restore failed');
 
+  // 7b. Asset library upload + delete, and in-use delete protection
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const uploadFd = new FormData();
+  uploadFd.append('image', new Blob([png], { type: 'image/png' }), 'smoke-test.png');
+  const uploadRes = await fetch(`${BASE}/api/admin/upload`, {
+    method: 'POST',
+    headers: { Cookie: cookie },
+    body: uploadFd,
+  });
+  assert.equal(uploadRes.status, 201, 'Smoke image upload failed');
+  const uploaded = await uploadRes.json();
+  const delRes = await fetch(`${BASE}/api/admin/media`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ url: uploaded.url }),
+  });
+  assert.equal(delRes.status, 200, 'Uploaded image delete failed');
+  const goneImg = await fetch(`${BASE}${uploaded.url}`);
+  assert.equal(goneImg.status, 404, 'Deleted image file still served');
+
+  const usedImgUrl = asi.images[0].url;
+  const usedDelRes = await fetch(`${BASE}/api/admin/media`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ url: usedImgUrl }),
+  });
+  assert.equal(usedDelRes.status, 409, 'In-use image delete must be rejected');
+
   // 8. Logout
   const logoutRes = await fetch(`${BASE}/api/auth/logout`, {
     method: 'POST',

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Upload, Check, Copy } from 'lucide-react';
+import { Upload, Check, Copy, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import type { MediaAsset } from '../../../shared/types.js';
 
@@ -9,6 +9,7 @@ export function AdminMediaPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState('');
+  const [deletingId, setDeletingId] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const load = async () => {
@@ -41,6 +42,20 @@ export function AdminMediaPage() {
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+
+  const handleDelete = async (asset: MediaAsset) => {
+    if (!window.confirm(`Delete ${asset.filename}? This cannot be undone.`)) return;
+    setDeletingId(asset.id);
+    setError('');
+    try {
+      await api.deleteMedia(asset.url);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Delete failed.');
+    } finally {
+      setDeletingId('');
     }
   };
 
@@ -106,22 +121,34 @@ export function AdminMediaPage() {
                           <span className={a.public ? 'text-[#237A2C]' : 'text-[#9A5B06]'}>
                             {a.usedBy.length ? `Used: ${a.usedBy.join(', ')}` : 'Unused'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(a.url);
-                                setCopiedId(a.id);
-                                setTimeout(() => setCopiedId(''), 1800);
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] px-2 py-0.5 text-[#526071] hover:text-[#0D2B52] cursor-pointer"
-                          >
-                            {copiedId === a.id ? <Check className="h-3 w-3 text-[#237A2C]" /> : <Copy className="h-3 w-3" />}
-                            <span>{copiedId === a.id ? 'Copied' : 'URL'}</span>
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(a.url);
+                                  setCopiedId(a.id);
+                                  setTimeout(() => setCopiedId(''), 1800);
+                                } catch {
+                                  // ignore
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] px-2 py-0.5 text-[#526071] hover:text-[#0D2B52] cursor-pointer"
+                            >
+                              {copiedId === a.id ? <Check className="h-3 w-3 text-[#237A2C]" /> : <Copy className="h-3 w-3" />}
+                              <span>{copiedId === a.id ? 'Copied' : 'URL'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingId === a.id || a.usedBy.length > 0}
+                              title={a.usedBy.length ? `In use by ${a.usedBy.join(', ')}` : 'Delete image'}
+                              onClick={() => handleDelete(a)}
+                              className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] px-2 py-0.5 text-[#B42318] hover:border-red-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>{deletingId === a.id ? '…' : 'Delete'}</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
