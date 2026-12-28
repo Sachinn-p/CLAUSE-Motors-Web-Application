@@ -1,3 +1,4 @@
+import './env.js';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import multer from 'multer';
@@ -14,7 +15,9 @@ import {
 } from './auth.js';
 import {
   UPLOADS_DIR,
+  initStore,
   logActivity,
+  pingStore,
   readStore,
   sanitizePublicModel,
   writeStore,
@@ -171,12 +174,12 @@ const upload = multer({
 
 // ---- Public API ----
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, time: new Date().toISOString() });
+app.get('/api/health', async (_req, res) => {
+  res.json({ ok: true, db: (await pingStore()) ? 'connected' : 'disconnected', time: new Date().toISOString() });
 });
 
-app.get('/api/bootstrap', (_req, res) => {
-  const store = readStore();
+app.get('/api/bootstrap', async (_req, res) => {
+  const store = await readStore();
   const models = store.models
     .filter((m) => m.status === 'published')
     .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -184,8 +187,8 @@ app.get('/api/bootstrap', (_req, res) => {
   res.json({ settings: store.settings, models });
 });
 
-app.get('/api/models/:id', (req, res) => {
-  const store = readStore();
+app.get('/api/models/:id', async (req, res) => {
+  const store = await readStore();
   const model = store.models.find(
     (m) => (m.id === req.params.id || slugifyCode(m.code) === req.params.id.toLowerCase()) && m.status === 'published'
   );
@@ -197,8 +200,8 @@ app.get('/api/models/:id', (req, res) => {
 });
 
 // Serve hold-folder media ONLY if authenticated as admin OR currently attached to a published model.
-app.get('/media/hold/:folder/:file', (req, res) => {
-  const store = readStore();
+app.get('/media/hold/:folder/:file', async (req, res) => {
+  const store = await readStore();
   const relUrl = `/media/hold/${req.params.folder}/${req.params.file}`;
   const isPubliclyUsed = store.models.some(
     (m) => m.status === 'published' && m.images.some((img) => img.url === relUrl)
@@ -227,7 +230,7 @@ app.get('/uploads/:file', (req, res) => {
 
 // ---- Auth API ----
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   if (!checkRateLimit(req.ip || 'local')) {
     res.status(429).json({ error: 'Too many sign-in attempts. Please wait a minute and try again.' });
     return;
@@ -239,7 +242,7 @@ app.post('/api/auth/login', (req, res) => {
     res.status(400).json({ error: 'Enter a valid email address and password.' });
     return;
   }
-  const store = readStore();
+  const store = await readStore();
   const emailMatches = parsed.data.email.trim().toLowerCase() === store.admin.email.toLowerCase();
   const ok =
     emailMatches &&
@@ -272,8 +275,8 @@ app.get('/api/auth/me', (req, res) => {
 
 // ---- Admin API ----
 
-app.get('/api/admin/overview', requireAdmin, (_req, res) => {
-  const store = readStore();
+app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
+  const store = await readStore();
   const models = [...store.models].sort((a, b) => a.sortOrder - b.sortOrder);
   const published = models.filter((m) => m.status === 'published');
   const hold = models.filter((m) => m.status === 'hold');
@@ -302,13 +305,13 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
   });
 });
 
-app.post('/api/admin/models', requireAdmin, (req, res) => {
+app.post('/api/admin/models', requireAdmin, async (req, res) => {
   const parsed = modelInputSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid model data.' });
     return;
   }
-  const store = readStore();
+  const store = await readStore();
   const user = (req as express.Request & { adminUser: AdminUser }).adminUser;
   const maxOrder = store.models.reduce((acc, m) => Math.max(acc, m.sortOrder), 0);
   const idSlug = slugifyCode(parsed.data.code) || 'model';
@@ -323,17 +326,17 @@ app.post('/api/admin/models', requireAdmin, (req, res) => {
   };
   store.models.push(created);
   logActivity(store, user.name, 'Created model', created.code, `Status: ${created.status}`);
-  writeStore(store);
+  await writeStore(store);
   res.status(201).json({ model: created });
 });
 
-app.put('/api/admin/models/:id', requireAdmin, (req, res) => {
+app.put('/api/admin/models/:id', requireAdmin, async (req, res) => {
   const parsed = modelInputSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid model data.' });
     return;
   }
-  const store = readStore();
+  const store = await readStore();
   const idx = store.models.findIndex((m) => m.id === req.params.id);
   if (idx === -1) {
     res.status(404).json({ error: 'Model record not found.' });
@@ -356,17 +359,17 @@ app.put('/api/admin/models/:id', requireAdmin, (req, res) => {
     updated.code,
     `${updated.status} · ${updated.images.length} photo(s)`
   );
-  writeStore(store);
+  await writeStore(store);
   res.json({ model: updated });
 });
 
-app.post('/api/admin/models/reorder', requireAdmin, (req, res) => {
+app.post('/api/admin/models/reorder', requireAdmin, async (req, res) => {
   const parsed = z.object({ ids: z.array(z.string()).min(1) }).safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Provide ordered model IDs.' });
     return;
   }
-  const store = readStore();
+  const store = await readStore();
   const user = (req as express.Request & { adminUser: AdminUser }).adminUser;
   const map = new Map(store.models.map((m) => [m.id, m]));
   let order = 1;
@@ -383,12 +386,12 @@ app.post('/api/admin/models/reorder', requireAdmin, (req, res) => {
     }
   }
   logActivity(store, user.name, 'Reordered catalogue', `${store.models.length} models`);
-  writeStore(store);
+  await writeStore(store);
   res.json({ models: [...store.models].sort((a, b) => a.sortOrder - b.sortOrder) });
 });
 
-app.delete('/api/admin/models/:id', requireAdmin, (req, res) => {
-  const store = readStore();
+app.delete('/api/admin/models/:id', requireAdmin, async (req, res) => {
+  const store = await readStore();
   const idx = store.models.findIndex((m) => m.id === req.params.id);
   if (idx === -1) {
     res.status(404).json({ error: 'Model record not found.' });
@@ -401,44 +404,46 @@ app.delete('/api/admin/models/:id', requireAdmin, (req, res) => {
     store.settings.featuredModelId = fallback?.id || '';
   }
   logActivity(store, user.name, 'Deleted model', removed.code);
-  writeStore(store);
+  await writeStore(store);
   res.json({ ok: true });
 });
 
-app.post('/api/admin/upload', requireAdmin, (req, res) => {
-  upload.single('image')(req, res, (err) => {
-    if (err) {
-      res.status(400).json({ error: err.message || 'Image upload failed.' });
-      return;
-    }
-    if (!req.file) {
-      res.status(400).json({ error: 'Choose a PNG, JPEG, or WEBP image file.' });
-      return;
-    }
-    const header = Buffer.alloc(16);
-    const fd = fs.openSync(req.file.path, 'r');
-    fs.readSync(fd, header, 0, 16, 0);
-    fs.closeSync(fd);
-    if (!isValidImageSignature(header)) {
-      fs.unlinkSync(req.file.path);
-      res.status(400).json({ error: 'File contents do not match a valid PNG, JPEG, or WEBP image.' });
-      return;
-    }
-    const store = readStore();
-    const user = (req as express.Request & { adminUser: AdminUser }).adminUser;
-    const url = `/uploads/${req.file.filename}`;
-    logActivity(store, user.name, 'Uploaded image', req.file.originalname);
-    writeStore(store);
-    res.status(201).json({
-      id: `img_${crypto.randomBytes(4).toString('hex')}`,
-      url,
-      filename: req.file.filename,
+app.post('/api/admin/upload', requireAdmin, async (req, res) => {
+  try {
+    await new Promise<void>((resolve, reject) => {
+      upload.single('image')(req, res, (err) => (err ? reject(err) : resolve()));
     });
+  } catch (err) {
+    res.status(400).json({ error: (err as Error).message || 'Image upload failed.' });
+    return;
+  }
+  if (!req.file) {
+    res.status(400).json({ error: 'Choose a PNG, JPEG, or WEBP image file.' });
+    return;
+  }
+  const header = Buffer.alloc(16);
+  const fd = fs.openSync(req.file.path, 'r');
+  fs.readSync(fd, header, 0, 16, 0);
+  fs.closeSync(fd);
+  if (!isValidImageSignature(header)) {
+    fs.unlinkSync(req.file.path);
+    res.status(400).json({ error: 'File contents do not match a valid PNG, JPEG, or WEBP image.' });
+    return;
+  }
+  const store = await readStore();
+  const user = (req as express.Request & { adminUser: AdminUser }).adminUser;
+  const url = `/uploads/${req.file.filename}`;
+  logActivity(store, user.name, 'Uploaded image', req.file.originalname);
+  await writeStore(store);
+  res.status(201).json({
+    id: `img_${crypto.randomBytes(4).toString('hex')}`,
+    url,
+    filename: req.file.filename,
   });
 });
 
-app.get('/api/admin/media', requireAdmin, (_req, res) => {
-  const store = readStore();
+app.get('/api/admin/media', requireAdmin, async (_req, res) => {
+  const store = await readStore();
   const usage = new Map<string, string[]>();
   for (const m of store.models) {
     for (const img of m.images) {
@@ -510,13 +515,13 @@ app.get('/api/admin/media', requireAdmin, (_req, res) => {
   res.json({ assets });
 });
 
-app.put('/api/admin/settings', requireAdmin, (req, res) => {
+app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   const parsed = settingsSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid business settings.' });
     return;
   }
-  const store = readStore();
+  const store = await readStore();
   const user = (req as express.Request & { adminUser: AdminUser }).adminUser;
   const iframeSrc = parsed.data.directionsUrl.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i)?.[1];
   store.settings = {
@@ -525,7 +530,7 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
     updatedAt: new Date().toISOString(),
   };
   logActivity(store, user.name, 'Updated business settings', store.settings.companyName);
-  writeStore(store);
+  await writeStore(store);
   res.json({ settings: store.settings });
 });
 
@@ -543,7 +548,7 @@ if (fs.existsSync(distDir)) {
 }
 
 // Initialize store on boot
-const initial = readStore();
+const initial = await initStore();
 app.listen(PORT, () => {
   console.log(`CLAUSE API server running on http://localhost:${PORT}`);
   console.log(`Dealer admin login: ${initial.admin.email}`);

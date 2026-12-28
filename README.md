@@ -25,8 +25,35 @@ Multi-page customer showroom and dealer admin application built from `CLAUSE_Dev
 - **Password:** `ClauseAdmin@2026`
 - Override via environment variables: `CLAUSE_ADMIN_EMAIL`, `CLAUSE_ADMIN_PASSWORD`, `CLAUSE_SESSION_SECRET`.
 
+## Database (MongoDB via Kiri or Docker)
+
+Web GUI (Mongo Express) at http://localhost:8081 — login `admin` / `clause123`, database `clause_motors` → collections `models`, `settings`, `activity`, `admin`, `meta`.
+
+### Kiri
+```bash
+kiri run -d --name mongodb -p 27017:27017 -v mongo_data:/data/db mongo:latest
+kiri run -d --name mongo-express -p 127.0.0.1:8081:8081 \
+  -e ME_CONFIG_MONGODB_URL="mongodb://host.kiri.internal:27017/clause_motors" \
+  -e ME_CONFIG_BASICAUTH_ENABLED=true -e ME_CONFIG_BASICAUTH_USERNAME=admin -e ME_CONFIG_BASICAUTH_PASSWORD=clause123 \
+  -e ME_CONFIG_SITE_COOKIESECRET=clause-cookie-secret -e ME_CONFIG_SITE_SESSIONSECRET=clause-session-secret \
+  mongo-express:latest
+```
+
+### Docker
+```bash
+docker network create clause-net
+docker run -d --name mongodb --network clause-net -p 27017:27017 -v mongo_data:/data/db mongo:latest
+docker run -d --name mongo-express --network clause-net -p 127.0.0.1:8081:8081 \
+  -e ME_CONFIG_MONGODB_URL="mongodb://mongodb:27017/clause_motors" \
+  -e ME_CONFIG_BASICAUTH_ENABLED=true -e ME_CONFIG_BASICAUTH_USERNAME=admin -e ME_CONFIG_BASICAUTH_PASSWORD=clause123 \
+  -e ME_CONFIG_SITE_COOKIESECRET=clause-cookie-secret -e ME_CONFIG_SITE_SESSIONSECRET=clause-session-secret \
+  mongo-express:latest
+```
+
+- Connects to `MONGODB_URI` (default `mongodb://127.0.0.1:27017/clause_motors`); override the database name with `MONGODB_DB` if the URI has none.
+
 ## Data & Privacy Notes
-- Persists atomically to `data/store.json` (with rolling backup at `data/store.bak.json`).
+- Persists to MongoDB (`clause_motors` collections: `models`, `settings`, `activity`, `admin`, `meta`). On first boot, an old single-document `store` collection or existing `data/store.json` is migrated automatically; otherwise default seed data is inserted.
 - Uploaded dealer photos are saved to `data/uploads/` with MIME and magic-byte validation (PNG, JPEG, WEBP, max 8 MB).
 - `BL 642 YAARI` (Asset Group E) is kept in **Hold** status and hidden from public pages. Its images under `/media/hold/...` require admin authentication until explicitly attached to a published model.
 - No unverified technical specifications or unapproved poster claims (URL, test drive, certification badge) are published.
