@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -23,6 +23,13 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "../..");
+
+// Minimal syntactically valid JPEG payload (>128 bytes, starts with FFD8FF, ends with FFD9)
+const SAMPLE_JPEG_BASE64 = Buffer.concat([
+  Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]),
+  Buffer.alloc(180, 0x20),
+  Buffer.from([0xff, 0xd9]),
+]).toString("base64");
 
 interface ApiCallResult {
   res: Response;
@@ -114,8 +121,7 @@ test("imageStorage rejects traversal and saves valid JPEG", () => {
     assert.equal(resolveSafeImagePath("../../etc/passwd", tempDir), null);
     assert.ok(resolveSafeImagePath("A1.webp", tempDir));
 
-    const sampleJpeg = readFileSync(path.join(ROOT_DIR, "seed/D2.jpeg")).toString("base64");
-    const savedName = saveUploadedJpeg(`data:image/jpeg;base64,${sampleJpeg}`, tempDir);
+    const savedName = saveUploadedJpeg(`data:image/jpeg;base64,${SAMPLE_JPEG_BASE64}`, tempDir);
     assert.match(savedName, /^[0-9a-f]{64}\.jpeg$/);
 
     assert.throws(() => saveUploadedJpeg("data:image/png;base64,abc", tempDir));
@@ -225,12 +231,7 @@ test(
     const catalog = await api("/api/catalog");
     assert.equal(catalog.res.status, 200);
     assert.equal(catalog.json?.data?.site.phone, "917047289488");
-    assert.equal(catalog.json?.data?.vehicles.length, 6);
-
-    for (const v of catalog.json!.data!.vehicles as Array<{ images: string[] }>) {
-      const imgRes = await fetch(`${url}/images/${v.images[0]}`);
-      assert.equal(imgRes.status, 200);
-    }
+    assert.equal(catalog.json?.data?.vehicles.length, 0);
 
     const blocked = await api("/api/admin/categories", {
       method: "POST",
@@ -247,17 +248,43 @@ test(
 
     const catOk = await api("/api/admin/categories", {
       method: "POST",
-      body: { name: "Other" },
+      body: { name: "E-Rickshaw" },
     });
     assert.equal(catOk.res.status, 201);
     const catDup = await api("/api/admin/categories", {
       method: "POST",
-      body: { name: "other" },
+      body: { name: "e-rickshaw" },
     });
     assert.equal(catDup.res.status, 409);
 
-    const firstVehicleId = (catalog.json!.data!.vehicles as Array<{ id: string }>)[0].id;
+    const catEmpty = await api("/api/admin/categories", {
+      method: "POST",
+      body: { name: "Temporary" },
+    });
+    assert.equal(catEmpty.res.status, 201);
+    const deleteEmptyCat = await api(`/api/admin/categories/${catEmpty.json!.data!.id}`, {
+      method: "DELETE",
+    });
+    assert.equal(deleteEmptyCat.res.status, 200);
+
+    const createdApproved = await api("/api/admin/vehicles", {
+      method: "POST",
+      body: {
+        category: catOk.json!.data!.id,
+        code: "ASI016",
+        min: 145000,
+        max: 155000,
+        description: "Initial model",
+        specs: { Seats: "4" },
+        approved: false,
+        images: [`data:image/jpeg;base64,${SAMPLE_JPEG_BASE64}`],
+      },
+    });
+    assert.equal(createdApproved.res.status, 201);
+    const firstVehicleId = createdApproved.json!.data!.id as string;
+    const firstImage = (createdApproved.json!.data!.images as string[])[0];
     assert.match(firstVehicleId, /^[0-9a-f]{24}$/);
+    assert.equal((await fetch(`${url}/images/${firstImage}`)).status, 200);
 
     const updated = await api(`/api/admin/vehicles/${firstVehicleId}`, {
       method: "PUT",
@@ -269,15 +296,14 @@ test(
         description: "Verified demo",
         specs: { Seats: "4" },
         approved: true,
-        images: ["A1.webp"],
+        images: [firstImage],
       },
     });
     assert.equal(updated.res.status, 200);
     assert.equal(updated.json?.data?.min, 145100);
     assert.ok(updated.json?.data?.publishedAt);
 
-    const jpegBase64 = readFileSync(path.join(ROOT_DIR, "seed/D2.jpeg")).toString("base64");
-    const created = await api("/api/admin/vehicles", {
+    const createdDraft = await api("/api/admin/vehicles", {
       method: "POST",
       body: {
         category: catOk.json!.data!.id,
@@ -287,10 +313,27 @@ test(
         description: "Draft model",
         specs: {},
         approved: false,
-        images: [`data:image/jpeg;base64,${jpegBase64}`],
+        images: [`data:image/jpeg;base64,${SAMPLE_JPEG_BASE64}`],
       },
     });
-    assert.equal(created.res.status, 201);
+    assert.equal(createdDraft.res.status, 201);
+    const draftImageName = (createdDraft.json!.data!.images as string[])[0];
+    const draftId = createdDraft.json!.data!.id as string;
+
+    // Search API finds matching model code and returns empty for non-match
+    const searchHit = await api("/api/vehicles?q=ASI0");
+    assert.equal(searchHit.res.status, 200);
+    assert.equal((searchHit.json?.data as unknown[]).length, 1);
+    const searchMiss = await api("/api/vehicles?q=NO_SUCH_MODEL_XYZ");
+    assert.equal(searchMiss.res.status, 200);
+    assert.equal((searchMiss.json?.data as unknown[]).length, 0);
+
+    // Category in use cannot be deleted (409 CATEGORY_IN_USE)
+    const blockedDeleteCat = await api(`/api/admin/categories/${catOk.json!.data!.id}`, {
+      method: "DELETE",
+    });
+    assert.equal(blockedDeleteCat.res.status, 409);
+    assert.equal(blockedDeleteCat.json?.error?.code, "CATEGORY_IN_USE");
 
     const nextPassword = `${password}-next`;
     const pwChange = await api("/api/auth/password", {
@@ -327,7 +370,19 @@ test(
     assert.equal(liveCatalog.json?.data?.vehicles.length, 1);
     assert.equal(liveCatalog.json?.data?.vehicles[0].code, "ASI016");
 
-    const draftImage = await fetch(`${url}/images/F1.webp`);
+    const draftImage = await fetch(`${url}/images/${draftImageName}`);
     assert.equal(draftImage.status, 404);
+
+    // Delete draft vehicle as authenticated owner
+    const reLogin = await api("/api/auth/login", {
+      method: "POST",
+      body: { password: nextPassword },
+    });
+    assert.equal(reLogin.res.status, 200);
+    cookie = reLogin.res.headers.get("set-cookie")!.split(";")[0];
+    const delVehicle = await api(`/api/admin/vehicles/${draftId}`, { method: "DELETE" });
+    assert.equal(delVehicle.res.status, 200);
+    const delVehicleAgain = await api(`/api/admin/vehicles/${draftId}`, { method: "DELETE" });
+    assert.equal(delVehicleAgain.res.status, 404);
   },
 );

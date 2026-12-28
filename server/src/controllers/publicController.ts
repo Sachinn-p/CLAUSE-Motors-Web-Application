@@ -62,7 +62,12 @@ export function createPublicController(config: AppConfig): PublicController {
     },
 
     async getVehicles(req, res) {
-      const vehicles = await listVehicles({ includeDrafts: false, live: config.live });
+      const search = typeof req.query.q === "string" ? req.query.q : "";
+      const vehicles = await listVehicles({
+        includeDrafts: false,
+        live: config.live,
+        search,
+      });
       const categoryFilter =
         typeof req.query.category === "string" ? req.query.category.trim() : "";
       const filtered = categoryFilter

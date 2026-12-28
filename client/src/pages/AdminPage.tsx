@@ -74,9 +74,19 @@ export function AdminPage() {
     await Promise.all([loadOverview(), refreshPublicCatalog()]);
   };
 
+  const handleDeleteCategory = async (id: string): Promise<void> => {
+    await api.deleteCategory(id);
+    await Promise.all([loadOverview(), refreshPublicCatalog()]);
+  };
+
   const handleSaveVehicle = async (id: string, payload: VehiclePayload): Promise<void> => {
     if (id) await api.updateVehicle(id, payload);
     else await api.createVehicle(payload);
+    await Promise.all([loadOverview(), refreshPublicCatalog()]);
+  };
+
+  const handleDeleteVehicle = async (id: string): Promise<void> => {
+    await api.deleteVehicle(id);
     await Promise.all([loadOverview(), refreshPublicCatalog()]);
   };
 
@@ -202,12 +212,14 @@ export function AdminPage() {
             <CategoriesManager
               categories={overview.categories}
               onSave={handleSaveCategory}
+              onDelete={handleDeleteCategory}
               onNotify={notify}
             />
             <VehiclesManager
               vehicles={overview.vehicles}
               categories={overview.categories}
               onSave={handleSaveVehicle}
+              onDelete={handleDeleteVehicle}
               onNotify={notify}
             />
           </>

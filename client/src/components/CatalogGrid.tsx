@@ -16,6 +16,7 @@ interface CatalogGridProps {
 export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGridProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [categoryFilter, setCategoryFilter] = useState("");
+  const query = searchParams.get("q") || "";
 
   const categories = useMemo(
     () => Array.from(new Set(vehicles.map((v) => v.name))),
@@ -23,9 +24,24 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
   );
 
   const visibleVehicles = useMemo(() => {
-    if (!categoryFilter) return vehicles;
-    return vehicles.filter((v) => v.name === categoryFilter);
-  }, [vehicles, categoryFilter]);
+    const q = query.trim().toLowerCase();
+    return vehicles.filter((v) => {
+      if (categoryFilter && v.name !== categoryFilter) return false;
+      if (!q) return true;
+      return (
+        v.code.toLowerCase().includes(q) ||
+        v.name.toLowerCase().includes(q) ||
+        v.description.toLowerCase().includes(q)
+      );
+    });
+  }, [vehicles, categoryFilter, query]);
+
+  const setSearchQuery = (value: string): void => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
 
   const selectedId = searchParams.get("model") || "";
   const selectedVehicle = useMemo(
@@ -47,7 +63,7 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
 
   return (
     <section className="py-9 sm:py-14 lg:py-16">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <span className="eyebrow">THE CLAUSE RANGE</span>
           <h2 className="mt-2 text-3xl font-bold tracking-[-0.04em] sm:text-4xl lg:text-[50px]">
@@ -55,27 +71,50 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
           </h2>
         </div>
 
-        {categories.length > 1 ? (
-          <select
-            className="form-input w-full sm:max-w-[220px]"
-            aria-label="Filter by category"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            <option value="">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        ) : (
-          !loading && (
-            <span className="hidden rounded-full bg-mist px-4 py-2 text-sm font-bold text-navy sm:inline-block">
-              {visibleVehicles.length} models
-            </span>
-          )
-        )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-64">
+            <input
+              type="search"
+              aria-label="Search models"
+              placeholder="Search model code or details..."
+              value={query}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="form-input pr-9"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full px-1.5 py-0.5 text-lg leading-none text-muted hover:bg-mist hover:text-navy"
+              >
+                ×
+              </button>
+            )}
+          </div>
+
+          {categories.length > 1 ? (
+            <select
+              className="form-input w-full sm:max-w-[200px]"
+              aria-label="Filter by category"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          ) : (
+            !loading && (
+              <span className="hidden rounded-full bg-mist px-4 py-2 text-sm font-bold whitespace-nowrap text-navy sm:inline-block">
+                {visibleVehicles.length} {visibleVehicles.length === 1 ? "model" : "models"}
+              </span>
+            )
+          )}
+        </div>
       </div>
 
       {error && (
@@ -94,10 +133,26 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
           className="mt-6 rounded-[20px] border border-dashed border-border-strong bg-mist px-6 py-12 text-center"
           role="status"
         >
-          <h3 className="text-xl font-bold text-navy">No models available</h3>
+          <h3 className="text-xl font-bold text-navy">
+            {query || categoryFilter ? "No matching models" : "No models available"}
+          </h3>
           <p className="mt-2 text-muted">
-            Contact us for the current electric rickshaw range.
+            {query || categoryFilter
+              ? "Try a different search term or clear your filters."
+              : "Contact us for the current electric rickshaw range."}
           </p>
+          {(query || categoryFilter) && (
+            <button
+              type="button"
+              className="btn-alt mt-4 !px-5 !py-2.5 !text-sm"
+              onClick={() => {
+                setSearchQuery("");
+                setCategoryFilter("");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">

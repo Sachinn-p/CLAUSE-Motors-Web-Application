@@ -5,6 +5,7 @@ interface VehiclesManagerProps {
   vehicles: Vehicle[];
   categories: Category[];
   onSave: (id: string, payload: VehiclePayload) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
   onNotify: (message: string, type?: ToastType) => void;
 }
 
@@ -12,6 +13,7 @@ export function VehiclesManager({
   vehicles,
   categories,
   onSave,
+  onDelete,
   onNotify,
 }: VehiclesManagerProps) {
   return (
@@ -31,6 +33,7 @@ export function VehiclesManager({
           vehicle={vehicle}
           categories={categories}
           onSave={onSave}
+          onDelete={onDelete}
           onNotify={onNotify}
         />
       ))}

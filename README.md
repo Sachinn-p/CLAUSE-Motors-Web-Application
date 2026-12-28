@@ -1,17 +1,17 @@
 # CLAUSE Electric Rickshaw — Full-Stack MERN Application
 
-Production-structured catalogue and owner management application built with **React 19 + TypeScript + Vite**, **Express 5 + TypeScript**, **Node.js (ESM)**, **Mongoose 9**, and **MongoDB**.
+Production-structured catalogue and owner management application built with **React 19 + TypeScript + Tailwind CSS v4 + Vite**, **Express 5 + TypeScript**, **Node.js (ESM)**, **Mongoose 9**, and **MongoDB**.
 
 ## Project Structure
 
 ```text
 ├── package.json                # npm workspaces (server, client) & scripts
-├── compose.yaml                # Local MongoDB 8.0 + Mongo Express (managed by Kiri)
+├── compose.yaml                # Local MongoDB 8.0 + Mongo Express (Kiri or Docker)
 ├── start-db.ts                 # Starts Kiri Compose MongoDB and launches Express
+├── Dockerfile                  # Multi-stage production container image
+├── .dockerignore
 ├── .env.example                # Environment variable template
 ├── data/images/                # Persistent vehicle image storage (gitignored)
-├── seed/                       # Original seed images for first boot
-├── references/                 # Client briefs & reference assets
 ├── scripts/dev.ts              # Runs backend & Vite dev server concurrently
 ├── server/                     # Express + Mongoose TypeScript REST API
 │   ├── tsconfig.json
@@ -19,14 +19,14 @@ Production-structured catalogue and owner management application built with **Re
 │   │   ├── index.ts            # Bootstrapping & graceful shutdown
 │   │   ├── app.ts              # Express app, Helmet CSP, CORS, routes, SPA fallback
 │   │   ├── config/             # Environment validation & MongoDB connection
-│   │   ├── models/             # Setting, Category, Vehicle, Counter, Session (TTL)
+│   │   ├── models/             # Admin, SiteSetting, Category, Vehicle, Session (TTL)
 │   │   ├── validators/         # Zod request schemas & inferred types
 │   │   ├── middleware/         # Auth, Origin verification, rate limiting, errors
-│   │   ├── services/           # Business logic (auth, catalog, idempotent seeding)
+│   │   ├── services/           # Business logic (auth, catalog)
 │   │   ├── controllers/        # HTTP controllers
 │   │   ├── routes/             # /api, /api/auth, /api/admin
 │   │   ├── types/              # Domain DTOs & Express Request augmentation
-│   │   ├── scripts/seed.ts     # Standalone idempotent seed command
+│   │   ├── scripts/migrate.ts  # Idempotent MongoDB schema migration
 │   │   └── utils/              # AppError, constants, imageStorage, logger
 │   └── tests/api.test.ts       # Node test suite (unit + optional MongoDB E2E)
 └── client/                     # React 19 + TypeScript + React Router 7 + Vite SPA
@@ -37,7 +37,7 @@ Production-structured catalogue and owner management application built with **Re
         ├── context/            # SiteContext & AuthContext
         ├── components/         # Public UI & admin management components
         ├── pages/              # Home, About, Models, Contact, Admin, 404
-        ├── styles/global.css   # CLAUSE design system
+        ├── styles/global.css   # Tailwind CSS v4 theme & base styles
         ├── types/index.ts      # Shared frontend types
         └── utils/              # Formatting, image resizing, metadata hook
 ```
@@ -49,7 +49,9 @@ Production-structured catalogue and owner management application built with **Re
 npm install
 ```
 
-### 2. Start MongoDB + Built App (Kiri)
+### 2. Start MongoDB + Built App (Kiri or Docker)
+
+#### Option A: Kiri (Default)
 With [Kiri](https://runkiri.com) installed and running (`kiri start`), run:
 ```bash
 npm run build
@@ -57,16 +59,34 @@ npm run start:db
 ```
 Or on Windows, double-click `START-DATABASE-WINDOWS.bat`.
 
+- Start DB manually: `kiri compose --env-file .env.local up -d --wait`
+- Stop DB: `npm run stop:db` (or `kiri compose --env-file .env.local stop`)
+- Inspect containers: `kiri ps` or `kiri compose --env-file .env.local ps`
+- Troubleshoot runtime: `kiri doctor` / `kiri engine status`
+
+#### Option B: Docker (Docker Desktop / Docker Engine with Compose v2)
+`compose.yaml` is standard Docker Compose syntax and works identically with Docker. If you have `.env.local` (create it with `DB_PASSWORD=<random-hex>` and `ROOT_PASSWORD=<random-hex>` if missing), run:
+```bash
+docker compose --env-file .env.local up -d --wait
+npm run build
+npm start
+```
+If both Kiri and Docker are installed and Kiri is the active context, target Docker explicitly with `--context default`:
+```bash
+docker --context default compose --env-file .env.local up -d --wait
+```
+- Stop DB: `docker compose --env-file .env.local stop`
+- Inspect containers: `docker compose --env-file .env.local ps`
+- Never pass `-v` / `--volumes` to `down` unless you intend to erase database data.
+
+#### Local URLs
 - Public site: `http://localhost:3000/` (dev) or `http://localhost:4000/` (built)
 - Owner admin: `http://localhost:3000/admin` (dev) or `http://localhost:4000/admin` (built)
 - Backend API: `http://localhost:4000/api`
 - MongoDB: `127.0.0.1:27017`
 - Mongo Express: `http://localhost:8081` (user `clause`, password `DB_PASSWORD` in `.env.local`; override host port with `MONGO_EXPRESS_PORT` if needed)
-- Stop DB: `npm run stop:db` (or `kiri compose --env-file .env.local stop`)
-- Inspect containers: `kiri ps` or `kiri compose --env-file .env.local ps`
-- Troubleshoot runtime: `kiri doctor` / `kiri engine status`
 
-On first boot, the database is seeded with the `E-Rickshaw` category, 6 draft models, site defaults, and a one-time random owner password printed to the terminal (unless `ADMIN_PASSWORD` is set).
+On first boot, collection schema validators and indexes are initialized and a one-time random owner password is printed to the terminal (unless `ADMIN_PASSWORD` is set). Add categories, vehicles, and business details from `/admin`.
 
 ### 3. Live Development Mode (Hot Reload)
 Make sure MongoDB is running and `.env` or `.env.local` has `MONGODB_URI` (or `DB_PASSWORD`), then run:
@@ -83,7 +103,7 @@ npm run dev
 - `GET /api/catalog` — Site settings, categories, and visible vehicles
 - `GET /api/site` — Business & contact settings
 - `GET /api/categories` — All categories
-- `GET /api/vehicles` — Visible vehicles (supports `?category=<name>`)
+- `GET /api/vehicles` — Visible vehicles (supports `?category=<name>` and `?q=<search>`)
 - `GET /api/vehicles/:id` — Single vehicle details
 - `GET /images/:filename` — Safe image serving (traversal-protected, hides drafts when `LIVE=yes`)
 - `GET /robots.txt` & `GET /sitemap.xml` — Dynamic SEO files
@@ -99,8 +119,10 @@ npm run dev
 - `PUT /api/admin/site` — Update business & contact details
 - `POST /api/admin/categories` — Add category
 - `PUT /api/admin/categories/:id` — Rename category
+- `DELETE /api/admin/categories/:id` — Delete unused category (`409` if models still use it)
 - `POST /api/admin/vehicles` — Create model (supports up to 5 resized JPEG uploads)
 - `PUT /api/admin/vehicles/:id` — Update model, photos, specs, and approval flag
+- `DELETE /api/admin/vehicles/:id` — Delete model
 
 ## Security Practices
 - `scrypt` password hashing with per-password random salt and `timingSafeEqual`
@@ -118,7 +140,7 @@ npm run dev
 - `npm run typecheck` — Strict TypeScript check for server, tests, and client
 - `npm run build` — Compile `server/dist` (`tsc`) and build `client/dist` (`vite build`)
 - `npm start` — Run compiled production Express server (`node server/dist/index.js`)
-- `npm run seed` — Run idempotent database seeding standalone
+- `npm run migrate` — Run idempotent MongoDB collection migration
 - `npm test` — Run TypeScript unit tests via `tsx --test` (plus MongoDB E2E when `MONGODB_URI` is set)
 
 ## Running Tests

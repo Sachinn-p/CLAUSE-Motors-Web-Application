@@ -11,6 +11,11 @@ import { toSlug } from "../utils/slug.js";
 interface ListOptions {
   includeDrafts?: boolean;
   live?: boolean;
+  search?: string;
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function normalizeSpecs(raw: unknown): Record<string, string> {
@@ -109,11 +114,35 @@ export async function updateCategory(id: string, name: string): Promise<Category
   return formatCategory(updated);
 }
 
+export async function deleteCategory(id: string): Promise<{ deleted: true; id: string }> {
+  const categoryId = new mongoose.Types.ObjectId(id);
+  const exists = await Category.exists({ _id: categoryId });
+  if (!exists) {
+    throw new AppError(404, "Category not found.", "NOT_FOUND");
+  }
+  const inUse = await Vehicle.exists({ categoryId });
+  if (inUse) {
+    throw new AppError(
+      409,
+      "Cannot delete a category that still has models. Reassign or delete those models first.",
+      "CATEGORY_IN_USE",
+    );
+  }
+  await Category.deleteOne({ _id: categoryId });
+  return { deleted: true, id };
+}
+
 export async function listVehicles({
   includeDrafts = false,
   live = false,
+  search = "",
 }: ListOptions = {}): Promise<VehicleDto[]> {
-  const filter = !includeDrafts && live ? { approved: true } : {};
+  const filter: Record<string, unknown> = !includeDrafts && live ? { approved: true } : {};
+  const trimmedSearch = search.trim().slice(0, 100);
+  if (trimmedSearch) {
+    const pattern = new RegExp(escapeRegex(trimmedSearch), "i");
+    filter.$or = [{ code: pattern }, { description: pattern }];
+  }
   const [categories, rows] = await Promise.all([
     Category.find().lean(),
     Vehicle.find(filter).sort({ createdAt: 1, _id: 1 }).lean(),
@@ -226,6 +255,15 @@ export async function updateVehicle(
 
   const categoryMap = new Map<string, string>([[category._id.toString(), category.name]]);
   return formatVehicle(updated, categoryMap);
+}
+
+export async function deleteVehicle(id: string): Promise<{ deleted: true; id: string }> {
+  const objectId = new mongoose.Types.ObjectId(id);
+  const deleted = await Vehicle.findByIdAndDelete(objectId).lean();
+  if (!deleted) {
+    throw new AppError(404, "Model not found.", "NOT_FOUND");
+  }
+  return { deleted: true, id };
 }
 
 export async function isImageVisible(

@@ -1,12 +1,16 @@
 import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { env } from "./config/env.js";
-import { seedDatabase } from "./services/seedService.js";
+import { initializeDatabase } from "./config/schemaValidators.js";
+import { ensureOwnerAdmin } from "./services/authService.js";
+import { ensureImagesDir } from "./utils/imageStorage.js";
 import { logger } from "./utils/logger.js";
 
 async function start(): Promise<void> {
+  ensureImagesDir(env.imagesDir);
   await connectDatabase(env.mongoUri);
-  await seedDatabase(env);
+  await initializeDatabase();
+  await ensureOwnerAdmin(env);
 
   const app = createApp(env);
   const server = app.listen(env.port, env.host, () => {

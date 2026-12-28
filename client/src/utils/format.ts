@@ -44,18 +44,46 @@ export async function resizeImageToJpegDataUrl(file: File): Promise<string> {
   }
 }
 
+function setMetaTag(selector: string, attrs: Record<string, string>): void {
+  let el = document.head.querySelector(selector);
+  if (!el) {
+    el = document.createElement(selector.startsWith("link") ? "link" : "meta");
+    document.head.appendChild(el);
+  }
+  for (const [key, value] of Object.entries(attrs)) {
+    el.setAttribute(key, value);
+  }
+}
+
+export interface DocumentMetaOptions {
+  image?: string;
+  canonicalPath?: string;
+}
+
 export function useDocumentMeta(
   title: string,
   description: string = DEFAULT_DESCRIPTION,
+  options: DocumentMetaOptions = {},
 ): void {
+  const { image = "/logo.webp", canonicalPath } = options;
+
   useEffect(() => {
-    document.title = title ? `${title} | CLAUSE Electric Rickshaw` : "CLAUSE Electric Rickshaw";
-    let meta = document.querySelector('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.setAttribute("name", "description");
-      document.head.appendChild(meta);
-    }
-    meta.setAttribute("content", description);
-  }, [title, description]);
+    const fullTitle = title
+      ? `${title} | CLAUSE Electric Rickshaw`
+      : "CLAUSE Electric Rickshaw";
+    const origin = window.location.origin;
+    const canonicalUrl = `${origin}${canonicalPath ?? window.location.pathname}`;
+    const absoluteImage = /^https?:\/\//i.test(image) ? image : `${origin}${image}`;
+
+    document.title = fullTitle;
+    setMetaTag('meta[name="description"]', { name: "description", content: description });
+    setMetaTag('meta[property="og:title"]', { property: "og:title", content: fullTitle });
+    setMetaTag('meta[property="og:description"]', {
+      property: "og:description",
+      content: description,
+    });
+    setMetaTag('meta[property="og:image"]', { property: "og:image", content: absoluteImage });
+    setMetaTag('meta[property="og:url"]', { property: "og:url", content: canonicalUrl });
+    setMetaTag('link[rel="canonical"]', { rel: "canonical", href: canonicalUrl });
+  }, [title, description, image, canonicalPath]);
 }

@@ -43,15 +43,24 @@ interface VehicleFormProps {
   vehicle: Vehicle | null;
   categories: Category[];
   onSave: (id: string, payload: VehiclePayload) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
   onNotify: (message: string, type?: ToastType) => void;
 }
 
-export function VehicleForm({ vehicle, categories, onSave, onNotify }: VehicleFormProps) {
+export function VehicleForm({
+  vehicle,
+  categories,
+  onSave,
+  onDelete,
+  onNotify,
+}: VehicleFormProps) {
   const [form, setForm] = useState<VehicleFormState>(() =>
     buildInitialState(vehicle, categories),
   );
   const [processingPhotos, setProcessingPhotos] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formId = vehicle?.id || "new";
@@ -132,6 +141,22 @@ export function VehicleForm({ vehicle, categories, onSave, onNotify }: VehicleFo
       setError(err instanceof Error ? err.message : "Unable to save model.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDelete = async (): Promise<void> => {
+    if (!vehicle || !onDelete) return;
+    setError("");
+    setDeleting(true);
+    try {
+      await onDelete(vehicle.id);
+      setConfirmDelete(false);
+      onNotify(`Model ${vehicle.code} deleted.`, "success");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete model.");
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -333,17 +358,51 @@ export function VehicleForm({ vehicle, categories, onSave, onNotify }: VehicleFo
           Approved for public display
         </label>
 
-        <button
-          className="btn-primary w-full sm:w-fit"
-          type="submit"
-          disabled={saving || processingPhotos}
-        >
-          {processingPhotos
-            ? "Processing photos..."
-            : saving
-              ? "Saving..."
-              : "Save model"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            className="btn-primary flex-1 sm:flex-none"
+            type="submit"
+            disabled={saving || deleting || processingPhotos}
+          >
+            {processingPhotos
+              ? "Processing photos..."
+              : saving
+                ? "Saving..."
+                : "Save model"}
+          </button>
+
+          {vehicle && onDelete && !confirmDelete && (
+            <button
+              type="button"
+              disabled={saving || deleting || processingPhotos}
+              onClick={() => setConfirmDelete(true)}
+              className="inline-flex items-center justify-center rounded-full border border-danger-border bg-danger-bg px-5 py-3.5 text-sm font-bold text-danger transition-colors hover:bg-danger hover:text-white"
+            >
+              Delete model
+            </button>
+          )}
+
+          {vehicle && onDelete && confirmDelete && (
+            <>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void handleDelete()}
+                className="inline-flex items-center justify-center rounded-full bg-danger px-5 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+              >
+                {deleting ? "Deleting..." : "Confirm delete"}
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(false)}
+                className="btn-alt !py-3.5"
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
       </form>
     </details>
   );

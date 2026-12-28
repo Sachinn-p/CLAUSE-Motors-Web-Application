@@ -2,6 +2,8 @@ import type { RequestHandler } from "express";
 import {
   createCategory,
   createVehicle,
+  deleteCategory,
+  deleteVehicle,
   getSiteSettings,
   listCategories,
   listVehicles,
@@ -22,8 +24,10 @@ export interface AdminController {
   updateSite: RequestHandler;
   createCategory: RequestHandler;
   updateCategory: RequestHandler;
+  deleteCategory: RequestHandler;
   createVehicle: RequestHandler;
   updateVehicle: RequestHandler;
+  deleteVehicle: RequestHandler;
 }
 
 export function createAdminController(config: AppConfig): AdminController {
@@ -58,6 +62,12 @@ export function createAdminController(config: AppConfig): AdminController {
       res.json({ success: true, data: category });
     },
 
+    async deleteCategory(req, res) {
+      const { id } = req.validatedParams as IdParam;
+      const result = await deleteCategory(id);
+      res.json({ success: true, data: result });
+    },
+
     async createVehicle(req, res) {
       const vehicle = await createVehicle(req.validatedBody as VehicleInput, config.imagesDir);
       res.status(201).json({ success: true, data: vehicle });
@@ -71,6 +81,12 @@ export function createAdminController(config: AppConfig): AdminController {
         config.imagesDir,
       );
       res.json({ success: true, data: vehicle });
+    },
+
+    async deleteVehicle(req, res) {
+      const { id } = req.validatedParams as IdParam;
+      const result = await deleteVehicle(id);
+      res.json({ success: true, data: result });
     },
   };
 }

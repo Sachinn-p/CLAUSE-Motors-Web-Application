@@ -30,6 +30,7 @@ export function createAdminRoutes(config: AppConfig): Router {
     validateBody(categorySchema),
     controller.updateCategory,
   );
+  router.delete("/categories/:id", validateParams(idParamSchema), controller.deleteCategory);
   router.post("/vehicles", validateBody(vehicleSchema), controller.createVehicle);
   router.put(
     "/vehicles/:id",
@@ -37,6 +38,7 @@ export function createAdminRoutes(config: AppConfig): Router {
     validateBody(vehicleSchema),
     controller.updateVehicle,
   );
+  router.delete("/vehicles/:id", validateParams(idParamSchema), controller.deleteVehicle);
 
   return router;
 }

@@ -52,7 +52,6 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
 
   const dataDir = path.resolve(ROOT_DIR, source.DATA_DIR || "data");
   const imagesDir = path.join(dataDir, "images");
-  const seedDir = path.resolve(ROOT_DIR, source.SEED_DIR || "seed");
   const clientDistDir = path.resolve(ROOT_DIR, "client/dist");
 
   let mongoUri = source.MONGODB_URI;
@@ -76,7 +75,6 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
     mongoUri,
     dataDir,
     imagesDir,
-    seedDir,
     clientDistDir,
     adminPassword: source.ADMIN_PASSWORD || "",
     resetAdmin: source.RESET_ADMIN === "yes",

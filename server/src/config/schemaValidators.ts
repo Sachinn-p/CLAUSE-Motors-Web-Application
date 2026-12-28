@@ -1,4 +1,9 @@
 import mongoose from "mongoose";
+import { Admin } from "../models/Admin.js";
+import { Category } from "../models/Category.js";
+import { Session } from "../models/Session.js";
+import { SiteSetting } from "../models/SiteSetting.js";
+import { Vehicle } from "../models/Vehicle.js";
 import { logger } from "../utils/logger.js";
 
 const COLLECTION_VALIDATORS: Record<string, Record<string, unknown>> = {
@@ -128,4 +133,15 @@ export async function ensureCollectionValidators(): Promise<void> {
   logger.info("MongoDB collection schema validators enforced", {
     collections: Object.keys(COLLECTION_VALIDATORS),
   });
+}
+
+export async function initializeDatabase(): Promise<void> {
+  await Promise.all([
+    Admin.init(),
+    SiteSetting.init(),
+    Category.init(),
+    Vehicle.init(),
+    Session.init(),
+  ]);
+  await ensureCollectionValidators();
 }

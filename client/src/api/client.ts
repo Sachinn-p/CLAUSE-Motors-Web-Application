@@ -79,8 +79,16 @@ export const api = {
     request<Category>("/api/admin/categories", { method: "POST", body: { name } }),
   updateCategory: (id: string, name: string): Promise<Category> =>
     request<Category>(`/api/admin/categories/${id}`, { method: "PUT", body: { name } }),
+  deleteCategory: (id: string): Promise<{ deleted: boolean; id: string }> =>
+    request<{ deleted: boolean; id: string }>(`/api/admin/categories/${id}`, {
+      method: "DELETE",
+    }),
   createVehicle: (data: VehiclePayload): Promise<Vehicle> =>
     request<Vehicle>("/api/admin/vehicles", { method: "POST", body: data }),
   updateVehicle: (id: string, data: VehiclePayload): Promise<Vehicle> =>
     request<Vehicle>(`/api/admin/vehicles/${id}`, { method: "PUT", body: data }),
+  deleteVehicle: (id: string): Promise<{ deleted: boolean; id: string }> =>
+    request<{ deleted: boolean; id: string }>(`/api/admin/vehicles/${id}`, {
+      method: "DELETE",
+    }),
 };

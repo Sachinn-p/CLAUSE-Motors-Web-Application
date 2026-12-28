@@ -19,7 +19,6 @@
     "start": "npm --workspace server run start",
     "start:db": "node start-db.ts",
     "stop:db": "node start-db.ts --stop",
-    "seed": "npm --workspace server run seed",
     "migrate": "npm --workspace server run migrate",
     "test": "npm --workspace server run test"
   }

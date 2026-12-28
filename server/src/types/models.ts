@@ -56,16 +56,8 @@ export interface AppConfig {
   mongoUri: string;
   dataDir: string;
   imagesDir: string;
-  seedDir: string;
   clientDistDir: string;
   adminPassword: string;
   resetAdmin: boolean;
   trustProxy: 1 | false;
-}
-
-export interface SeedVehicleDef {
-  code: string;
-  min: number;
-  max: number;
-  photos: string[];
 }
