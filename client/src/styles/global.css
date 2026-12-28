@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #092e4b;
+  --color-green: #097659;
+  --color-green-light: #e0f6ed;
+  --color-lime: #c4f871;
+  --color-mist: #f1f6f5;
+  --color-hero: #eff6ee;
+  --color-showcase: #dae7df;
+  --color-border-subtle: #dbe5e7;
+  --color-border-strong: #a3b8be;
+  --color-border-alt: #b8cfc8;
+  --color-muted: #486273;
+  --color-danger: #b42318;
+  --color-danger-bg: #fef3f2;
+  --color-danger-border: #fecdca;
+  --color-warning: #b54708;
+  --color-warning-bg: #fffaeb;
+  --color-warning-border: #fedf89;
+  --color-success: #067647;
+  --color-success-bg: #ecfdf3;
+  --color-success-border: #abefc6;
+  --color-focus: #f0aa16;
+
+  --font-sans: Arial, Helvetica, sans-serif;
+
+  --animate-shimmer: shimmer 1.3s ease-in-out infinite;
+
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    color: var(--color-navy);
+    background-color: #ffffff;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    overflow-x: clip;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 22 41 / 0.66);
+    backdrop-filter: blur(2px);
+  }
+
+  details summary {
+    list-style: none;
+  }
+
+  details summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-navy px-5 py-3.5 text-sm font-bold whitespace-nowrap text-white transition-colors hover:bg-lime hover:text-navy sm:px-6 sm:text-[15px];
+  }
+
+  .btn-alt {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-border-alt bg-white px-5 py-3.5 text-sm font-bold whitespace-nowrap text-green transition-colors hover:bg-green-light sm:px-6 sm:text-[15px];
+  }
+
+  .btn-lime {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-lime px-5 py-3.5 text-sm font-bold whitespace-nowrap text-navy transition-colors hover:bg-white sm:px-6 sm:text-[15px];
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center text-[11px] font-bold tracking-[1.6px] text-green uppercase sm:text-xs;
+  }
+
+  .form-input {
+    @apply block w-full rounded-[10px] border border-border-strong bg-white px-3.5 py-3 text-sm font-normal text-navy placeholder:text-muted/70 sm:text-base;
+  }
+
+  .panel-card {
+    @apply mt-3.5 overflow-hidden rounded-[20px] border border-border-subtle bg-white p-4 sm:p-5;
+  }
+
+  .panel-summary {
+    @apply flex cursor-pointer items-center justify-between gap-3 font-bold text-navy after:text-xl after:font-normal after:text-green after:content-['+'] group-open:after:content-['−'];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

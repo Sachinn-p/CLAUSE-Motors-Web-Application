@@ -1,0 +1,10 @@
+data/
+node_modules/
+client/dist/
+server/dist/
+.env
+.env.local
+.env.*.local
+reset.env
+*.log
+Tayab code.zip
