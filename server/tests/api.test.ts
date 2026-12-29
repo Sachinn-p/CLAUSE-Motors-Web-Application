@@ -150,7 +150,7 @@ test(
     const tempDir = mkdtempSync(path.join(tmpdir(), "clause-e2e-"));
     const port = String(22000 + Math.floor(Math.random() * 15000));
     const url = `http://127.0.0.1:${port}`;
-    const password = `test-only-${Date.now()}`;
+    let password = "";
     let child: ChildProcess | undefined;
     let cookie = "";
 
@@ -166,7 +166,6 @@ test(
           HOST: "127.0.0.1",
           SITE_URL: live ? "https://example.org" : url,
           CORS_ORIGIN: url,
-          ADMIN_PASSWORD: password,
           LIVE: live ? "yes" : "no",
         },
         stdio: ["ignore", "pipe", "pipe"],
@@ -177,6 +176,8 @@ test(
         const proc = child!;
         const onData = (chunk: Buffer) => {
           output += chunk.toString();
+          const match = output.match(/Save your owner password \(shown once\): ([0-9a-f]+)/);
+          if (match) password = match[1];
           if (output.includes("CLAUSE server listening")) {
             cleanup();
             resolve();

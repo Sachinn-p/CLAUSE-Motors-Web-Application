@@ -2,14 +2,12 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import type { Types } from "mongoose";
 import { Admin } from "../models/Admin.js";
 import { Session } from "../models/Session.js";
-import type { AppConfig } from "../types/models.js";
 import { AppError } from "../utils/AppError.js";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   SESSION_TTL_MS,
 } from "../utils/constants.js";
-import { logger } from "../utils/logger.js";
 
 const OWNER_USERNAME = "owner";
 
@@ -103,18 +101,10 @@ export async function destroyAllSessions(): Promise<void> {
   await Session.deleteMany({});
 }
 
-export async function ensureOwnerAdmin(config: AppConfig): Promise<void> {
-  const ownerExists = await hasOwnerPassword();
-  if (ownerExists && !config.resetAdmin) return;
+export async function ensureOwnerAdmin(): Promise<void> {
+  if (await hasOwnerPassword()) return;
 
-  const password = config.adminPassword || randomBytes(15).toString("hex");
+  const password = randomBytes(15).toString("hex");
   await setOwnerPassword(password);
-  if (config.resetAdmin) {
-    await destroyAllSessions();
-  }
-  if (!config.adminPassword) {
-    console.log(`Save your owner password (shown once): ${password}`);
-  } else {
-    logger.info("Owner password configured from environment");
-  }
+  console.log(`Save your owner password (shown once): ${password}`);
 }

@@ -57,7 +57,5 @@ export interface AppConfig {
   dataDir: string;
   imagesDir: string;
   clientDistDir: string;
-  adminPassword: string;
-  resetAdmin: boolean;
   trustProxy: 1 | false;
 }

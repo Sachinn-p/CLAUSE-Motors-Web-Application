@@ -20,6 +20,7 @@
     "start:db": "node start-db.ts",
     "stop:db": "node start-db.ts --stop",
     "migrate": "npm --workspace server run migrate",
+    "admin:create": "tsx server/src/scripts/createAdmin.ts",
     "test": "npm --workspace server run test"
   }
 }

@@ -15,7 +15,7 @@ export function ContactPage() {
           Plan your <em className="text-green not-italic">visit.</em>
         </h1>
       </section>
-      <ContactSection site={site} />
+      <ContactSection site={site} showMap />
     </Layout>
   );
 }

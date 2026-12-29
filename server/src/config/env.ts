@@ -76,8 +76,6 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
     dataDir,
     imagesDir,
     clientDistDir,
-    adminPassword: source.ADMIN_PASSWORD || "",
-    resetAdmin: source.RESET_ADMIN === "yes",
     trustProxy: source.TRUST_PROXY === "yes" || source.TRUST_PROXY === "1" ? 1 : false,
   };
 }

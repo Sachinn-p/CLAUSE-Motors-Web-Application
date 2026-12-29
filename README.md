@@ -86,7 +86,7 @@ docker --context default compose --env-file .env.local up -d --wait
 - MongoDB: `127.0.0.1:27017`
 - Mongo Express: `http://localhost:8081` (user `clause`, password `DB_PASSWORD` in `.env.local`; override host port with `MONGO_EXPRESS_PORT` if needed)
 
-On first boot, collection schema validators and indexes are initialized and a one-time random owner password is printed to the terminal (unless `ADMIN_PASSWORD` is set). Add categories, vehicles, and business details from `/admin`.
+On first boot, collection schema validators and indexes are initialized and a one-time random owner password is printed to the terminal. It is stored only as a salted hash in MongoDB (`clause.admins`). Add categories, vehicles, and business details from `/admin`.
 
 ### 3. Live Development Mode (Hot Reload)
 Make sure MongoDB is running and `.env` or `.env.local` has `MONGODB_URI` (or `DB_PASSWORD`), then run:
@@ -141,6 +141,7 @@ npm run dev
 - `npm run build` — Compile `server/dist` (`tsc`) and build `client/dist` (`vite build`)
 - `npm start` — Run compiled production Express server (`node server/dist/index.js`)
 - `npm run migrate` — Run idempotent MongoDB collection migration
+- `npm run admin:create -- <password>` — Create/update the owner admin in MongoDB and sign out existing sessions (omit password to generate one)
 - `npm test` — Run TypeScript unit tests via `tsx --test` (plus MongoDB E2E when `MONGODB_URI` is set)
 
 ## Running Tests
@@ -155,10 +156,10 @@ MONGODB_URI="mongodb://clause:<password>@127.0.0.1:27017/clause?authSource=admin
 
 ## Production Deployment (VPS)
 1. Build the frontend: `npm run build`
-2. Set environment variables (`NODE_ENV=production`, `MONGODB_URI`, `SITE_URL=https://your-domain`, `LIVE=yes`, `DATA_DIR=/var/lib/clause/data`, `TRUST_PROXY=yes`, and `ADMIN_PASSWORD` on first boot).
+2. Set environment variables (`NODE_ENV=production`, `MONGODB_URI`, `SITE_URL=https://your-domain`, `LIVE=yes`, `DATA_DIR=/var/lib/clause/data`, `TRUST_PROXY=yes`).
 3. Run `npm start` behind an HTTPS reverse proxy (e.g. Nginx/Caddy) with a 22 MB max request body size for `/api/admin`.
 4. Back up both MongoDB and `DATA_DIR` regularly.
 5. Only set `LIVE=yes` after verifying models, prices, images, and showroom address.
 
 ### Recover Lost Owner Password
-Stop the server, create `reset.env` containing `RESET_ADMIN=yes`, run `node --env-file=reset.env start-db.ts` (or `node --env-file=reset.env server/dist/index.js`) once, save the printed password, stop, and delete `reset.env`.
+The owner password is stored only in MongoDB (`clause.admins`) as a salted `scrypt` hash. Reset it with `npm run admin:create -- <new-password>` (or omit the password to generate one); do not put the password in environment files. Inside Docker: `docker compose -f infra/docker-compose.yml exec backend node server/dist/scripts/createAdmin.js`.

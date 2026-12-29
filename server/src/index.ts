@@ -10,7 +10,7 @@ async function start(): Promise<void> {
   ensureImagesDir(env.imagesDir);
   await connectDatabase(env.mongoUri);
   await initializeDatabase();
-  await ensureOwnerAdmin(env);
+  await ensureOwnerAdmin();
 
   const app = createApp(env);
   const server = app.listen(env.port, env.host, () => {

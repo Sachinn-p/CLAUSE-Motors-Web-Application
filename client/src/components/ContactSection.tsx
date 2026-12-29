@@ -2,7 +2,13 @@ import type { SiteSettings } from "../types/index.js";
 import { formatPhone } from "../utils/format.js";
 import { ContactActions } from "./ContactActions.js";
 
-export function ContactSection({ site }: { site: SiteSettings | null }) {
+export function ContactSection({
+  site,
+  showMap = false,
+}: {
+  site: SiteSettings | null;
+  showMap?: boolean;
+}) {
   if (!site) return null;
 
   return (
@@ -77,7 +83,7 @@ export function ContactSection({ site }: { site: SiteSettings | null }) {
             </>
           )}
 
-          {site.map && (
+          {showMap && site.map && (
             <>
               <dt className="text-xs font-bold tracking-wider text-lime uppercase sm:text-sm sm:tracking-normal sm:text-white sm:normal-case">
                 Location
@@ -97,7 +103,7 @@ export function ContactSection({ site }: { site: SiteSettings | null }) {
         </dl>
       </section>
 
-      {site.map && site.address && (
+      {showMap && site.map && site.address && (
         <iframe
           className="mt-5 block h-64 w-full rounded-[20px] border-0 sm:h-80"
           title="Showroom area"

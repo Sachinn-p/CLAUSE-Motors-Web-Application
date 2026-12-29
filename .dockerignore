@@ -1,9 +1,12 @@
+.git
+.gitignore
 node_modules
+**/node_modules
 client/dist
 server/dist
 data
 references
-.git
+CLAUSE_Developer_Assets
 .env
 .env.*
 !.env.example
