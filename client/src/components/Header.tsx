@@ -63,9 +63,12 @@ export function Header() {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {site?.phone && (
             <a
-              className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full bg-navy px-3 py-2 text-xs font-bold whitespace-nowrap text-white transition-colors hover:bg-lime hover:text-navy sm:px-5 sm:py-3 sm:text-sm lg:px-6 lg:py-3.5 lg:text-[15px]"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-navy px-3 py-2 text-xs font-bold whitespace-nowrap text-white transition-colors hover:bg-lime hover:text-navy sm:px-5 sm:py-3 sm:text-sm lg:px-6 lg:py-3.5 lg:text-[15px]"
               href={`tel:+${site.phone}`}
             >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.36 2.3.55 3.6.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.22 2.21Z" />
+              </svg>
               Call<span className="hidden sm:inline"> dealer</span> ↗
             </a>
           )}
