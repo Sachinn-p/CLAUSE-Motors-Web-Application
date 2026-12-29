@@ -289,7 +289,7 @@ export function ModelDetailPage() {
               <div className="flex min-w-0 flex-col justify-center">
                 <span className="eyebrow">{vehicle.name}</span>
                 <h1 className="mt-1.5 text-3xl font-bold tracking-[-0.04em] text-navy sm:text-[38px]">
-                  CLAUSE {vehicle.code}
+                  CLAUSE<span className="ml-[0.25em]">{vehicle.code}</span>
                 </h1>
 
                 <p className="mt-3 text-[15px] leading-relaxed break-words text-muted">
@@ -398,7 +398,7 @@ export function ModelDetailPage() {
             <div className="mt-10 rounded-[20px] border border-border-subtle bg-white p-5 sm:p-7">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
                 <h2 className="text-xl font-bold tracking-[-0.02em] text-navy">
-                  CLAUSE {vehicle.code} specifications
+                  CLAUSE<span className="ml-[0.25em]">{vehicle.code}</span> specifications
                 </h2>
                 <span className="eyebrow">{vehicle.name}</span>
               </div>

@@ -71,7 +71,7 @@ export function HeroShowcase({ vehicles }: { vehicles: Vehicle[] }) {
               to={`/models/${vehicle.id}`}
               className="absolute bottom-5 left-3.5 z-10 max-w-[calc(100%-116px)] truncate text-sm font-bold text-white transition-colors hover:text-lime sm:bottom-8 sm:left-7 sm:text-base"
             >
-              CLAUSE {vehicle.code} ↗
+              CLAUSE<span className="ml-[0.25em]">{vehicle.code}</span> ↗
             </Link>
           </div>
         ))}

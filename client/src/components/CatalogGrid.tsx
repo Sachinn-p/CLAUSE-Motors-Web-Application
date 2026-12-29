@@ -200,7 +200,7 @@ export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps
               <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <span className="eyebrow">{vehicle.name}</span>
                 <h3 className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-navy">
-                  CLAUSE {vehicle.code}
+                  CLAUSE<span className="ml-[0.25em]">{vehicle.code}</span>
                 </h3>
                 <p className="mt-1 mb-5 text-base font-semibold text-navy">
                   {formatPrice(vehicle)}

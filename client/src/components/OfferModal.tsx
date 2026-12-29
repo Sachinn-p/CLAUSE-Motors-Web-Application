@@ -259,7 +259,7 @@ export function OfferModal({ open, vehicle, onClose }: OfferModalProps) {
               id="offer-modal-title"
               className="mb-5 pr-8 text-xl font-bold tracking-[-0.02em] text-navy sm:text-[22px]"
             >
-              Check Latest Offers on CLAUSE {vehicle.code}
+              Check Latest Offers on CLAUSE<span className="ml-[0.25em]">{vehicle.code}</span>
             </h2>
 
             {submitted ? (
