@@ -58,6 +58,7 @@ function formatVehicle(doc: IVehicle, categoryMap: Map<string, string>): Vehicle
     images: Array.isArray(doc.images) ? doc.images : [],
     description: doc.description || "",
     specs: normalizeSpecs(doc.specs),
+    featured: Boolean(doc.featured),
     createdAt: doc.createdAt?.toISOString(),
     updatedAt: doc.updatedAt?.toISOString(),
   };
@@ -201,6 +202,7 @@ export async function createVehicle(
     images,
     description: payload.description,
     specs: payload.specs,
+    featured: payload.featured,
   });
 
   const categoryMap = new Map<string, string>([[category._id.toString(), category.name]]);
@@ -237,6 +239,7 @@ export async function updateVehicle(
         images,
         description: payload.description,
         specs: payload.specs,
+        featured: payload.featured,
       },
     },
     { returnDocument: "after", runValidators: true },

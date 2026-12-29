@@ -16,12 +16,6 @@ const SITE_FIELDS: readonly SiteFieldDef[] = [
   { key: "website", label: "Website", placeholder: "https://clausemotors.com", type: "url" },
   { key: "hours", label: "Visiting hours", placeholder: "Mon–Sat, 9:30 AM – 6:30 PM" },
   { key: "address", label: "Showroom address", placeholder: "Full approved street address" },
-  {
-    key: "map",
-    label: "Google Maps HTTPS link",
-    placeholder: "https://maps.app.goo.gl/...",
-    type: "url",
-  },
 ];
 
 interface SiteSettingsFormProps {

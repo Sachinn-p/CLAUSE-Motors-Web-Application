@@ -1,12 +1,11 @@
 import fs from "node:fs";
-import path from "node:path";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { createPublicController } from "./controllers/publicController.js";
-import { optionalAuth, verifyOrigin } from "./middleware/auth.js";
+import { verifyOrigin } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
 import { createAdminRoutes } from "./routes/adminRoutes.js";
@@ -76,7 +75,7 @@ export function createApp(config: AppConfig): Express {
   app.use("/api", createPublicRoutes(config));
   app.use("/api", notFoundHandler);
 
-  app.get("/images/:filename", optionalAuth, async (req, res) => {
+  app.get("/images/:filename", async (req, res) => {
     const rawFilename = req.params.filename;
     const filename = Array.isArray(rawFilename) ? rawFilename[0] : rawFilename;
     const safePath = resolveSafeImagePath(filename, config.imagesDir);
@@ -89,10 +88,7 @@ export function createApp(config: AppConfig): Express {
       res.status(404).type("text/plain").send("Not found");
       return;
     }
-    res.setHeader(
-      "Cache-Control",
-      req.isAuthenticated ? "private, no-store" : "public, max-age=3600",
-    );
+    res.setHeader("Cache-Control", "public, max-age=3600");
     res.type(getImageContentType(filename));
     fs.createReadStream(safePath).pipe(res);
   });
@@ -101,27 +97,7 @@ export function createApp(config: AppConfig): Express {
   app.get("/robots.txt", publicController.robots);
   app.get("/sitemap.xml", publicController.sitemap);
 
-  if (fs.existsSync(config.clientDistDir)) {
-    app.use(
-      express.static(config.clientDistDir, {
-        index: false,
-        maxAge: config.isProd ? "7d" : 0,
-        setHeaders(res, filePath) {
-          if (filePath.endsWith(".html")) {
-            res.setHeader("Cache-Control", "no-store");
-          }
-        },
-      }),
-    );
-
-    const indexHtml = path.join(config.clientDistDir, "index.html");
-    app.get("/{*splat}", (_req, res) => {
-      res.setHeader("Cache-Control", "no-store");
-      res.sendFile(indexHtml);
-    });
-  } else {
-    app.get("/{*splat}", notFoundHandler);
-  }
+  app.use(notFoundHandler);
 
   app.use(errorHandler);
   return app;

@@ -16,7 +16,6 @@ async function start(): Promise<void> {
   const server = app.listen(env.port, env.host, () => {
     logger.info("CLAUSE server listening", {
       url: env.origin,
-      admin: `${env.origin}/admin`,
       env: env.nodeEnv,
     });
   });

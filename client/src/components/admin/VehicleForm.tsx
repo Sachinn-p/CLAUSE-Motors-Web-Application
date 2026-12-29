@@ -11,6 +11,7 @@ interface VehicleFormState {
   description: string;
   specs: Record<string, string>;
   images: string[];
+  featured: boolean;
 }
 
 function buildInitialState(
@@ -34,6 +35,7 @@ function buildInitialState(
     description: vehicle?.description || "",
     specs,
     images: Array.isArray(vehicle?.images) ? [...vehicle.images] : [],
+    featured: Boolean(vehicle?.featured),
   };
 }
 
@@ -130,6 +132,7 @@ export function VehicleForm({
         description: form.description,
         specs: form.specs,
         images: form.images,
+        featured: form.featured,
       });
       if (!vehicle) {
         setForm(buildInitialState(null, categories));
@@ -382,7 +385,23 @@ export function VehicleForm({
           </label>
         </section>
 
-        <section className="flex flex-wrap items-center justify-end gap-4 border-t border-border-subtle pt-5">
+        <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
+          <label
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-mist/60 px-4 py-3 text-sm font-semibold text-navy"
+            htmlFor={`featured-${formId}`}
+          >
+            <input
+              id={`featured-${formId}`}
+              type="checkbox"
+              className="h-4.5 w-4.5 accent-green"
+              checked={form.featured}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, featured: e.target.checked }))
+              }
+            />
+            Show in hero section
+          </label>
+
           <div className="flex flex-wrap items-center gap-2.5">
             {onCancel && (
               <button

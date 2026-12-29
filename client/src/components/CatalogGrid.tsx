@@ -3,6 +3,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { SiteSettings, Vehicle } from "../types/index.js";
 import { formatPrice, imageSrc } from "../utils/format.js";
 import { LoadingGrid } from "./LoadingState.js";
+import { Pagination } from "./Pagination.js";
+
+const PAGE_SIZE = 6;
 
 interface CatalogGridProps {
   vehicles: Vehicle[];
@@ -38,6 +41,33 @@ export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps
     const next = new URLSearchParams(searchParams);
     if (value) next.set("q", value);
     else next.delete("q");
+    next.delete("page");
+    setSearchParams(next, { replace: true });
+  };
+
+  const setCategory = (value: string): void => {
+    setCategoryFilter(value);
+    if (searchParams.has("page")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("page");
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil(visibleVehicles.length / PAGE_SIZE));
+  const rawPage = Number(searchParams.get("page") || "1");
+  const currentPage =
+    Number.isInteger(rawPage) && rawPage >= 1 ? Math.min(rawPage, totalPages) : 1;
+  const paginatedVehicles = useMemo(
+    () => visibleVehicles.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [visibleVehicles, currentPage],
+  );
+
+  const setPage = (nextPage: number): void => {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages);
+    const next = new URLSearchParams(searchParams);
+    if (clamped <= 1) next.delete("page");
+    else next.set("page", String(clamped));
     setSearchParams(next, { replace: true });
   };
 
@@ -89,7 +119,7 @@ export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps
               className="form-input h-[42px] w-full !rounded-full !border-border-subtle !py-2 !text-sm shadow-xs sm:w-auto sm:min-w-[170px]"
               aria-label="Filter by category"
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => setCategory(e.target.value)}
             >
               <option value="">All categories</option>
               {categories.map((cat) => (
@@ -138,7 +168,7 @@ export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps
               className="btn-alt mt-4 !px-5 !py-2.5 !text-sm"
               onClick={() => {
                 setSearchQuery("");
-                setCategoryFilter("");
+                setCategory("");
               }}
             >
               Clear filters
@@ -146,8 +176,9 @@ export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps
           )}
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-          {visibleVehicles.map((vehicle) => (
+        <>
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+            {paginatedVehicles.map((vehicle) => (
             <article
               key={vehicle.id}
               className="flex flex-col overflow-hidden rounded-[20px] border border-border-subtle bg-white transition-shadow hover:shadow-md"
@@ -160,6 +191,7 @@ export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps
                 <img
                   src={imageSrc(vehicle.images[0])}
                   loading="lazy"
+                  decoding="async"
                   alt={`CLAUSE ${vehicle.code}`}
                   className="block h-[240px] w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.03] sm:h-[250px] lg:h-[280px] motion-reduce:transition-none"
                 />
@@ -208,7 +240,16 @@ export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps
               </div>
             </article>
           ))}
-        </div>
+          </div>
+
+          <Pagination
+            page={currentPage}
+            totalItems={visibleVehicles.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+            className="mt-8"
+          />
+        </>
       )}
     </section>
   );

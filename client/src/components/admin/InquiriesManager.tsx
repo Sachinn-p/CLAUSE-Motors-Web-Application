@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Inquiry, ToastType } from "../../types/index.js";
 import { formatPhone } from "../../utils/format.js";
+import { Pagination } from "../Pagination.js";
+
+const PAGE_SIZE = 10;
 
 interface InquiriesManagerProps {
   inquiries: Inquiry[];
@@ -24,6 +27,7 @@ function formatDate(iso?: string): string {
 
 export function InquiriesManager({ inquiries, onDelete, onNotify }: InquiriesManagerProps) {
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [confirmId, setConfirmId] = useState("");
   const [deletingId, setDeletingId] = useState("");
 
@@ -38,6 +42,13 @@ export function InquiriesManager({ inquiries, onDelete, onNotify }: InquiriesMan
         inq.phone.includes(q.replace(/\D/g, "") || q),
     );
   }, [inquiries, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filtered, currentPage],
+  );
 
   const handleDelete = async (id: string): Promise<void> => {
     setDeletingId(id);
@@ -72,14 +83,20 @@ export function InquiriesManager({ inquiries, onDelete, onNotify }: InquiriesMan
             aria-label="Search offer requests"
             placeholder="Search name, phone, model, city..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             className="form-input !py-2.5 !pr-9 !text-sm"
           />
           {query && (
             <button
               type="button"
               aria-label="Clear search"
-              onClick={() => setQuery("")}
+              onClick={() => {
+                setQuery("");
+                setPage(1);
+              }}
               className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full px-1.5 py-0.5 text-lg leading-none text-muted hover:bg-mist hover:text-navy"
             >
               ×
@@ -101,7 +118,10 @@ export function InquiriesManager({ inquiries, onDelete, onNotify }: InquiriesMan
           {query && (
             <button
               type="button"
-              onClick={() => setQuery("")}
+              onClick={() => {
+                setQuery("");
+                setPage(1);
+              }}
               className="btn-alt mt-4 !px-4 !py-2 !text-sm"
             >
               Clear search
@@ -123,7 +143,7 @@ export function InquiriesManager({ inquiries, onDelete, onNotify }: InquiriesMan
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
-                {filtered.map((inq) => {
+                {paginated.map((inq) => {
                   const isConfirming = confirmId === inq.id;
                   const isDeleting = deletingId === inq.id;
                   return (
@@ -206,7 +226,7 @@ export function InquiriesManager({ inquiries, onDelete, onNotify }: InquiriesMan
           </div>
 
           <div className="grid divide-y divide-border-subtle md:hidden">
-            {filtered.map((inq) => {
+            {paginated.map((inq) => {
               const isConfirming = confirmId === inq.id;
               const isDeleting = deletingId === inq.id;
               return (
@@ -280,6 +300,14 @@ export function InquiriesManager({ inquiries, onDelete, onNotify }: InquiriesMan
               );
             })}
           </div>
+
+          <Pagination
+            page={currentPage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+            className="border-t border-border-subtle px-4 py-3.5 sm:px-5"
+          />
         </>
       )}
     </div>

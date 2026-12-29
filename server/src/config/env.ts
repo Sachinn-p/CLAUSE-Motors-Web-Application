@@ -47,7 +47,6 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
 
   const dataDir = path.resolve(ROOT_DIR, source.DATA_DIR || "data");
   const imagesDir = path.join(dataDir, "images");
-  const clientDistDir = path.resolve(ROOT_DIR, "client/dist");
 
   let mongoUri = source.MONGODB_URI;
   if (!mongoUri) {
@@ -69,7 +68,6 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
     mongoUri,
     dataDir,
     imagesDir,
-    clientDistDir,
     trustProxy: source.TRUST_PROXY === "yes" || source.TRUST_PROXY === "1" ? 1 : false,
   };
 }

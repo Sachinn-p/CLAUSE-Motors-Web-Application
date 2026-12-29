@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 import type { Category, ToastType, Vehicle, VehiclePayload } from "../../types/index.js";
 import { MAX_VEHICLE_IMAGES, SPEC_NAMES } from "../../utils/constants.js";
 import { formatPrice, imageSrc } from "../../utils/format.js";
+import { Pagination } from "../Pagination.js";
 import { VehicleForm } from "./VehicleForm.js";
+
+const PAGE_SIZE = 10;
 
 interface VehiclesManagerProps {
   vehicles: Vehicle[];
@@ -30,6 +33,7 @@ export function VehiclesManager({
   onNotify,
 }: VehiclesManagerProps) {
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -42,6 +46,13 @@ export function VehiclesManager({
       );
     });
   }, [vehicles, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filtered, currentPage],
+  );
 
   if (editingVehicleId !== null) {
     const vehicle =
@@ -86,14 +97,20 @@ export function VehiclesManager({
               aria-label="Search models"
               placeholder="Search code or category..."
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
               className="form-input !py-2 !pr-9 !text-sm"
             />
             {query && (
               <button
                 type="button"
                 aria-label="Clear search"
-                onClick={() => setQuery("")}
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                }}
                 className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full px-1.5 py-0.5 text-lg leading-none text-muted hover:bg-mist hover:text-navy"
               >
                 ×
@@ -126,7 +143,7 @@ export function VehiclesManager({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
-                {filtered.map((vehicle) => {
+                {paginated.map((vehicle) => {
                   const filled = countFilledSpecs(vehicle);
                   return (
                     <tr key={vehicle.id} className="transition-colors hover:bg-mist/35">
@@ -138,7 +155,14 @@ export function VehiclesManager({
                             className="h-12 w-16 shrink-0 rounded-lg border border-border-subtle bg-mist object-contain"
                           />
                           <div className="min-w-0">
-                            <p className="font-bold text-navy">CLAUSE {vehicle.code}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="font-bold text-navy">CLAUSE {vehicle.code}</p>
+                              {vehicle.featured && (
+                                <span className="rounded-full bg-green-light px-2 py-0.5 text-[10px] font-bold tracking-wide text-green uppercase">
+                                  Hero
+                                </span>
+                              )}
+                            </div>
                             <p className="text-xs font-medium text-muted">{vehicle.name}</p>
                           </div>
                         </div>
@@ -189,7 +213,7 @@ export function VehiclesManager({
           </div>
 
           <div className="grid divide-y divide-border-subtle md:hidden">
-            {filtered.map((vehicle) => {
+            {paginated.map((vehicle) => {
               const filled = countFilledSpecs(vehicle);
               return (
                 <div key={vehicle.id} className="flex items-center gap-3.5 p-4">
@@ -199,9 +223,16 @@ export function VehiclesManager({
                     className="h-16 w-20 shrink-0 rounded-xl border border-border-subtle bg-mist object-contain"
                   />
                   <div className="min-w-0 flex-1">
-                    <strong className="text-sm font-bold text-navy">
-                      CLAUSE {vehicle.code}
-                    </strong>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <strong className="text-sm font-bold text-navy">
+                        CLAUSE {vehicle.code}
+                      </strong>
+                      {vehicle.featured && (
+                        <span className="rounded-full bg-green-light px-2 py-0.5 text-[10px] font-bold tracking-wide text-green uppercase">
+                          Hero
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-0.5 text-xs font-semibold text-navy">
                       {formatPrice(vehicle)}
                     </p>
@@ -221,6 +252,14 @@ export function VehiclesManager({
               );
             })}
           </div>
+
+          <Pagination
+            page={currentPage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+            className="border-t border-border-subtle px-4 py-3.5 sm:px-5"
+          />
         </>
       )}
     </div>

@@ -14,6 +14,7 @@ export interface IVehicle {
   images: string[];
   description: string;
   specs: Record<string, string>;
+  featured: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +55,7 @@ const vehicleSchema = new mongoose.Schema<IVehicle>(
       of: String,
       default: () => new Map<string, string>(),
     },
+    featured: { type: Boolean, default: false },
   },
   {
     versionKey: false,

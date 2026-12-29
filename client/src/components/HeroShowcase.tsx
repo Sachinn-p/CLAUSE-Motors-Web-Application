@@ -1,14 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Vehicle } from "../types/index.js";
-import { FEATURED_CODES } from "../utils/constants.js";
 import { imageSrc } from "../utils/format.js";
 
 export function HeroShowcase({ vehicles }: { vehicles: Vehicle[] }) {
   const slides = useMemo(() => {
-    const featured = FEATURED_CODES.map((code) =>
-      vehicles.find((v) => v.code === code),
-    ).filter((v): v is Vehicle => Boolean(v));
+    const featured = vehicles.filter((v) => v.featured);
     return featured.length ? featured : vehicles.slice(0, 3);
   }, [vehicles]);
 
@@ -65,6 +62,9 @@ export function HeroShowcase({ vehicles }: { vehicles: Vehicle[] }) {
             <img
               src={imageSrc(vehicle.images[0])}
               alt={`CLAUSE ${vehicle.code}`}
+              loading={index === safeIndex ? "eager" : "lazy"}
+              fetchPriority={index === safeIndex ? "high" : "low"}
+              decoding="async"
               className="h-full w-full object-cover"
             />
             <Link

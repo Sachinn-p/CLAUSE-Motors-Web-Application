@@ -10,8 +10,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/contact", label: "Contact us" },
 ];
 
-export const FEATURED_CODES: readonly string[] = ["TOU009", "ASI016", "TAN012"];
-
 export const SPEC_NAMES: readonly string[] = [
   "Battery type",
   "Battery capacity (Ah)",

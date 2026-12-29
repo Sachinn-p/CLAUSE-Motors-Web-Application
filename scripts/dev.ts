@@ -1,9 +1,10 @@
 import { type ChildProcess, spawn } from "node:child_process";
 
 const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+const shell = process.platform === "win32";
 const children: ChildProcess[] = [
-  spawn(npmCmd, ["run", "dev:server"], { stdio: "inherit" }),
-  spawn(npmCmd, ["run", "dev:client"], { stdio: "inherit" }),
+  spawn(npmCmd, ["run", "dev:server"], { stdio: "inherit", shell }),
+  spawn(npmCmd, ["run", "dev:client"], { stdio: "inherit", shell }),
 ];
 
 let stopping = false;

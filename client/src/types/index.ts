@@ -28,6 +28,7 @@ export interface Vehicle {
   images: string[];
   description: string;
   specs: Record<string, string>;
+  featured: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -40,6 +41,7 @@ export interface VehiclePayload {
   description: string;
   specs: Record<string, string>;
   images: string[];
+  featured: boolean;
 }
 
 export interface CatalogData {

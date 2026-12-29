@@ -136,6 +136,7 @@ export const vehicleSchema = z
       .array(z.string().min(1))
       .min(1, "Provide at least one photo.")
       .max(MAX_VEHICLE_IMAGES, `Provide at most ${MAX_VEHICLE_IMAGES} photos.`),
+    featured: z.boolean().default(false),
   })
   .refine((d) => d.min <= d.max, {
     message: "Minimum price cannot exceed maximum price.",

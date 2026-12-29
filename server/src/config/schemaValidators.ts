@@ -89,6 +89,7 @@ const COLLECTION_VALIDATORS: Record<string, Record<string, unknown>> = {
           bsonType: "object",
           additionalProperties: { bsonType: "string", maxLength: 160 },
         },
+        featured: { bsonType: "bool" },
         createdAt: { bsonType: "date" },
         updatedAt: { bsonType: "date" },
       },

@@ -23,7 +23,8 @@
   --color-success-border: #abefc6;
   --color-focus: #f0aa16;
 
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
 
   --animate-shimmer: shimmer 1.3s ease-in-out infinite;
 
@@ -50,6 +51,12 @@
     overflow-x: clip;
     margin: 0;
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 
   button,
