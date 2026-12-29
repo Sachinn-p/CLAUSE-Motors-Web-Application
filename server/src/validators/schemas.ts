@@ -65,6 +65,7 @@ export const siteSettingsSchema = z.object({
   phone: phoneSchema,
   whatsapp: phoneSchema,
   email: emailSchema.default(""),
+  website: z.string().trim().max(400, "Website must be 400 characters or fewer.").default(""),
   address: z.string().trim().max(400, "Address must be 400 characters or fewer.").default(""),
   hours: z.string().trim().max(400, "Hours must be 400 characters or fewer.").default(""),
   map: mapsUrlSchema.default(""),
@@ -135,7 +136,6 @@ export const vehicleSchema = z
       .array(z.string().min(1))
       .min(1, "Provide at least one photo.")
       .max(MAX_VEHICLE_IMAGES, `Provide at most ${MAX_VEHICLE_IMAGES} photos.`),
-    approved: z.boolean().default(false),
   })
   .refine((d) => d.min <= d.max, {
     message: "Minimum price cannot exceed maximum price.",

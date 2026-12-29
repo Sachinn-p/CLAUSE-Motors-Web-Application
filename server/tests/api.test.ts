@@ -77,7 +77,6 @@ test("validators accept valid inputs and reject invalid ones", () => {
     description: "Test",
     specs: { Seats: "4", Empty: "   " },
     images: ["A1.webp"],
-    approved: true,
   });
   assert.deepEqual(validVehicle.specs, { Seats: "4" });
   assert.throws(() => vehicleSchema.parse({ ...validVehicle, min: 200000, max: 100000 }));
@@ -165,7 +164,7 @@ test("hashPasswordParts returns salted scrypt payload", () => {
 });
 
 test(
-  "MongoDB full API workflow: catalog, auth, updates, password change, live gating",
+  "MongoDB full API workflow: catalog, auth, updates, password change",
   { skip: !process.env.MONGODB_URI },
   async (t) => {
     const uri = new URL(process.env.MONGODB_URI!);
@@ -291,7 +290,7 @@ test(
     });
     assert.equal(deleteEmptyCat.res.status, 200);
 
-    const createdApproved = await api("/api/admin/vehicles", {
+    const createdVehicle = await api("/api/admin/vehicles", {
       method: "POST",
       body: {
         category: catOk.json!.data!.id,
@@ -300,13 +299,12 @@ test(
         max: 155000,
         description: "Initial model",
         specs: { Seats: "4" },
-        approved: false,
         images: [`data:image/jpeg;base64,${SAMPLE_JPEG_BASE64}`],
       },
     });
-    assert.equal(createdApproved.res.status, 201);
-    const firstVehicleId = createdApproved.json!.data!.id as string;
-    const firstImage = (createdApproved.json!.data!.images as string[])[0];
+    assert.equal(createdVehicle.res.status, 201);
+    const firstVehicleId = createdVehicle.json!.data!.id as string;
+    const firstImage = (createdVehicle.json!.data!.images as string[])[0];
     assert.match(firstVehicleId, /^[0-9a-f]{24}$/);
     assert.equal((await fetch(`${url}/images/${firstImage}`)).status, 200);
 
@@ -319,30 +317,27 @@ test(
         max: 155000,
         description: "Verified demo",
         specs: { Seats: "4" },
-        approved: true,
         images: [firstImage],
       },
     });
     assert.equal(updated.res.status, 200);
     assert.equal(updated.json?.data?.min, 145100);
-    assert.ok(updated.json?.data?.publishedAt);
 
-    const createdDraft = await api("/api/admin/vehicles", {
+    const createdSecond = await api("/api/admin/vehicles", {
       method: "POST",
       body: {
         category: catOk.json!.data!.id,
         code: "NEW001",
         min: 120000,
         max: 130000,
-        description: "Draft model",
+        description: "Second model",
         specs: {},
-        approved: false,
         images: [`data:image/jpeg;base64,${SAMPLE_JPEG_BASE64}`],
       },
     });
-    assert.equal(createdDraft.res.status, 201);
-    const draftImageName = (createdDraft.json!.data!.images as string[])[0];
-    const draftId = createdDraft.json!.data!.id as string;
+    assert.equal(createdSecond.res.status, 201);
+    const secondImageName = (createdSecond.json!.data!.images as string[])[0];
+    const secondId = createdSecond.json!.data!.id as string;
 
     // Search API finds matching model code and returns empty for non-match
     const searchHit = await api("/api/vehicles?q=ASI0");
@@ -389,17 +384,17 @@ test(
     assert.equal(catalogAfter.res.status, 200);
     assert.equal(catalogAfter.json?.data?.vehicles.length, 2);
 
-    // Delete draft vehicle as authenticated owner
+    // Delete vehicle as authenticated owner
     const reLogin = await api("/api/auth/login", {
       method: "POST",
       body: { password: nextPassword },
     });
     assert.equal(reLogin.res.status, 200);
     cookie = reLogin.res.headers.get("set-cookie")!.split(";")[0];
-    const delVehicle = await api(`/api/admin/vehicles/${draftId}`, { method: "DELETE" });
+    const delVehicle = await api(`/api/admin/vehicles/${secondId}`, { method: "DELETE" });
     assert.equal(delVehicle.res.status, 200);
-    const delVehicleAgain = await api(`/api/admin/vehicles/${draftId}`, { method: "DELETE" });
+    const delVehicleAgain = await api(`/api/admin/vehicles/${secondId}`, { method: "DELETE" });
     assert.equal(delVehicleAgain.res.status, 404);
-    assert.equal((await fetch(`${url}/images/${draftImageName}`)).status, 404);
+    assert.equal((await fetch(`${url}/images/${secondImageName}`)).status, 404);
   },
 );

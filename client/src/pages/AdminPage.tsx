@@ -16,7 +16,7 @@ import type {
   ToastType,
   VehiclePayload,
 } from "../types/index.js";
-import { formatPhone, formatPrice, imageSrc, useDocumentMeta } from "../utils/format.js";
+import { formatPhone, useDocumentMeta } from "../utils/format.js";
 
 type AdminTab =
   | "overview"
@@ -227,12 +227,6 @@ export function AdminPage() {
     );
   }
 
-  const approvedCount = overview
-    ? overview.vehicles.filter((v) => v.approved).length
-    : 0;
-  const draftVehicles = overview
-    ? overview.vehicles.filter((v) => !v.approved)
-    : [];
   const inquiryCount = overview?.inquiries.length ?? 0;
 
   const navItems: Array<NavItemDef & { badge?: number }> = [
@@ -429,7 +423,7 @@ export function AdminPage() {
                 {activeTab === "overview" && (
                   <div className="space-y-6">
                     <div
-                      className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-5"
+                      className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-3"
                       aria-label="Catalogue summary"
                     >
                       {[
@@ -437,18 +431,6 @@ export function AdminPage() {
                           label: "Total models",
                           value: overview.vehicles.length,
                           accent: "text-navy",
-                          tab: "models" as AdminTab,
-                        },
-                        {
-                          label: "Approved",
-                          value: approvedCount,
-                          accent: "text-success",
-                          tab: "models" as AdminTab,
-                        },
-                        {
-                          label: "Drafts",
-                          value: draftVehicles.length,
-                          accent: "text-warning",
                           tab: "models" as AdminTab,
                         },
                         {
@@ -482,7 +464,7 @@ export function AdminPage() {
                       ))}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-6">
                       {/* Recent Offer Requests */}
                       <section className="overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-xs">
                         <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
@@ -544,60 +526,6 @@ export function AdminPage() {
                                     WhatsApp
                                   </a>
                                 </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </section>
-
-                      {/* Models Awaiting Approval */}
-                      <section className="overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-xs">
-                        <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
-                          <h2 className="text-base font-bold text-navy">
-                            Models awaiting approval
-                          </h2>
-                          <button
-                            type="button"
-                            onClick={() => selectTab("models")}
-                            className="text-xs font-bold text-green hover:underline"
-                          >
-                            Manage all →
-                          </button>
-                        </div>
-
-                        {draftVehicles.length === 0 ? (
-                          <p className="px-5 py-10 text-center text-sm text-success">
-                            All models are approved.
-                          </p>
-                        ) : (
-                          <div className="divide-y divide-border-subtle">
-                            {draftVehicles.slice(0, 5).map((vehicle) => (
-                              <div
-                                key={vehicle.id}
-                                className="flex items-center justify-between gap-3 px-5 py-3"
-                              >
-                                <div className="flex min-w-0 items-center gap-3">
-                                  <img
-                                    src={imageSrc(vehicle.images[0])}
-                                    alt=""
-                                    className="h-11 w-14 shrink-0 rounded-lg border border-border-subtle bg-mist object-contain"
-                                  />
-                                  <div className="min-w-0">
-                                    <p className="truncate text-sm font-bold text-navy">
-                                      CLAUSE {vehicle.code}
-                                    </p>
-                                    <p className="text-xs text-muted">
-                                      {formatPrice(vehicle)}
-                                    </p>
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => openVehicleEditor(vehicle.id)}
-                                  className="shrink-0 rounded-lg border border-border-subtle bg-white px-3 py-1.5 text-xs font-bold text-navy transition-colors hover:bg-navy hover:text-white"
-                                >
-                                  Review →
-                                </button>
                               </div>
                             ))}
                           </div>

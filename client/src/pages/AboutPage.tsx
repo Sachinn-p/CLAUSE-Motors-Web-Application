@@ -25,7 +25,7 @@ export function AboutPage() {
           Explore our models →
         </Link>
       </section>
-      <ContactSection site={site} showMap />
+      <ContactSection site={site} />
     </Layout>
   );
 }

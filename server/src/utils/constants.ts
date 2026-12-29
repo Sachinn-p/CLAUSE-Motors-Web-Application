@@ -4,6 +4,7 @@ export const SITE_DEFAULTS: SiteSettings = {
   phone: "917047289488",
   whatsapp: "917047289488",
   email: "",
+  website: "",
   hours: "",
   address: "",
   map: "",

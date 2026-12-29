@@ -58,8 +58,6 @@ function formatVehicle(doc: IVehicle, categoryMap: Map<string, string>): Vehicle
     images: Array.isArray(doc.images) ? doc.images : [],
     description: doc.description || "",
     specs: normalizeSpecs(doc.specs),
-    approved: Boolean(doc.approved),
-    publishedAt: doc.publishedAt ? doc.publishedAt.toISOString() : null,
     createdAt: doc.createdAt?.toISOString(),
     updatedAt: doc.updatedAt?.toISOString(),
   };
@@ -72,6 +70,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     phone: doc.phone,
     whatsapp: doc.whatsapp,
     email: doc.email || "",
+    website: doc.website || "",
     hours: doc.hours || "",
     address: doc.address || "",
     map: doc.mapUrl || "",
@@ -87,6 +86,7 @@ export async function updateSiteSettings(data: SiteSettings): Promise<SiteSettin
         phone: data.phone,
         whatsapp: data.whatsapp,
         email: data.email,
+        website: data.website,
         hours: data.hours,
         address: data.address,
         mapUrl: data.map,
@@ -201,8 +201,6 @@ export async function createVehicle(
     images,
     description: payload.description,
     specs: payload.specs,
-    approved: payload.approved,
-    publishedAt: payload.approved ? new Date() : null,
   });
 
   const categoryMap = new Map<string, string>([[category._id.toString(), category.name]]);
@@ -227,7 +225,6 @@ export async function updateVehicle(
   }
 
   const images = resolveVehicleImages(payload.images, existing.images, imagesDir);
-  const publishedAt = payload.approved ? existing.publishedAt ?? new Date() : null;
 
   const updated = await Vehicle.findByIdAndUpdate(
     objectId,
@@ -240,8 +237,6 @@ export async function updateVehicle(
         images,
         description: payload.description,
         specs: payload.specs,
-        approved: payload.approved,
-        publishedAt,
       },
     },
     { returnDocument: "after", runValidators: true },

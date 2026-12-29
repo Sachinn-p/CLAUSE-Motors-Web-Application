@@ -14,8 +14,6 @@ export interface IVehicle {
   images: string[];
   description: string;
   specs: Record<string, string>;
-  approved: boolean;
-  publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,8 +54,6 @@ const vehicleSchema = new mongoose.Schema<IVehicle>(
       of: String,
       default: () => new Map<string, string>(),
     },
-    approved: { type: Boolean, required: true, default: false },
-    publishedAt: { type: Date, default: null },
   },
   {
     versionKey: false,
@@ -72,8 +68,7 @@ vehicleSchema.index(
   { unique: true, collation: { locale: "en", strength: 2 } },
 );
 vehicleSchema.index({ slug: 1 }, { unique: true });
-vehicleSchema.index({ approved: 1, createdAt: 1 });
-vehicleSchema.index({ categoryId: 1, approved: 1 });
+vehicleSchema.index({ categoryId: 1 });
 vehicleSchema.index({ code: "text", description: "text" }, { name: "vehicle_search_text" });
 
 export const Vehicle: Model<IVehicle> =

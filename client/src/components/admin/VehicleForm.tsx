@@ -11,7 +11,6 @@ interface VehicleFormState {
   description: string;
   specs: Record<string, string>;
   images: string[];
-  approved: boolean;
 }
 
 function buildInitialState(
@@ -35,7 +34,6 @@ function buildInitialState(
     description: vehicle?.description || "",
     specs,
     images: Array.isArray(vehicle?.images) ? [...vehicle.images] : [],
-    approved: Boolean(vehicle?.approved),
   };
 }
 
@@ -132,7 +130,6 @@ export function VehicleForm({
         description: form.description,
         specs: form.specs,
         images: form.images,
-        approved: form.approved,
       });
       if (!vehicle) {
         setForm(buildInitialState(null, categories));
@@ -185,18 +182,6 @@ export function VehicleForm({
             {vehicle ? `Edit CLAUSE ${vehicle.code}` : "Add new model"}
           </h2>
         </div>
-
-        {vehicle && (
-          <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${
-              form.approved
-                ? "border-success-border bg-success-bg text-success"
-                : "border-warning-border bg-warning-bg text-warning"
-            }`}
-          >
-            {form.approved ? "Approved" : "Draft"}
-          </span>
-        )}
       </div>
 
       <form className="mt-5 grid max-w-4xl gap-6" onSubmit={handleSubmit}>
@@ -397,23 +382,7 @@ export function VehicleForm({
           </label>
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
-          <label
-            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-mist/60 px-4 py-3 text-sm font-semibold text-navy"
-            htmlFor={`approved-${formId}`}
-          >
-            <input
-              id={`approved-${formId}`}
-              type="checkbox"
-              className="h-4.5 w-4.5 accent-green"
-              checked={form.approved}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, approved: e.target.checked }))
-              }
-            />
-            Approved for public display
-          </label>
-
+        <section className="flex flex-wrap items-center justify-end gap-4 border-t border-border-subtle pt-5">
           <div className="flex flex-wrap items-center gap-2.5">
             {onCancel && (
               <button

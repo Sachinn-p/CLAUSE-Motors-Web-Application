@@ -100,12 +100,12 @@ npm run dev
 
 ### Public
 - `GET /api/health` — Readiness check (database status, mode, uptime)
-- `GET /api/catalog` — Site settings, categories, and visible vehicles
+- `GET /api/catalog` — Site settings, categories, and vehicles
 - `GET /api/site` — Business & contact settings
 - `GET /api/categories` — All categories
-- `GET /api/vehicles` — Visible vehicles (supports `?category=<name>` and `?q=<search>`)
+- `GET /api/vehicles` — Vehicles (supports `?category=<name>` and `?q=<search>`)
 - `GET /api/vehicles/:id` — Single vehicle details
-- `GET /images/:filename` — Safe image serving (traversal-protected, hides drafts when `LIVE=yes`)
+- `GET /images/:filename` — Safe image serving (traversal-protected)
 - `GET /robots.txt` & `GET /sitemap.xml` — Dynamic SEO files
 
 ### Authentication (`/api/auth`)
@@ -115,13 +115,13 @@ npm run dev
 - `PUT /api/auth/password` — Change password (requires auth, invalidates all sessions)
 
 ### Admin (`/api/admin`, requires `sid` HttpOnly session cookie)
-- `GET /api/admin/overview` — Full site settings, categories, and all vehicles (including drafts)
+- `GET /api/admin/overview` — Full site settings, categories, and all vehicles
 - `PUT /api/admin/site` — Update business & contact details
 - `POST /api/admin/categories` — Add category
 - `PUT /api/admin/categories/:id` — Rename category
 - `DELETE /api/admin/categories/:id` — Delete unused category (`409` if models still use it)
 - `POST /api/admin/vehicles` — Create model (supports up to 5 resized JPEG uploads)
-- `PUT /api/admin/vehicles/:id` — Update model, photos, specs, and approval flag
+- `PUT /api/admin/vehicles/:id` — Update model, photos, and specs
 - `DELETE /api/admin/vehicles/:id` — Delete model
 
 ## Security Practices

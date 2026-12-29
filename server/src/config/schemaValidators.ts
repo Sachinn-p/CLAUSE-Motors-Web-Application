@@ -35,6 +35,7 @@ const COLLECTION_VALIDATORS: Record<string, Record<string, unknown>> = {
         phone: { bsonType: "string", pattern: "^91[6-9][0-9]{9}$" },
         whatsapp: { bsonType: "string", pattern: "^91[6-9][0-9]{9}$" },
         email: { bsonType: "string", maxLength: 400 },
+        website: { bsonType: "string", maxLength: 400 },
         hours: { bsonType: "string", maxLength: 400 },
         address: { bsonType: "string", maxLength: 400 },
         mapUrl: { bsonType: "string", maxLength: 400 },
@@ -61,7 +62,7 @@ const COLLECTION_VALIDATORS: Record<string, Record<string, unknown>> = {
   vehicles: {
     $jsonSchema: {
       bsonType: "object",
-      required: ["_id", "categoryId", "code", "slug", "price", "images", "description", "specs", "approved", "publishedAt"],
+      required: ["_id", "categoryId", "code", "slug", "price", "images", "description", "specs"],
       additionalProperties: false,
       properties: {
         _id: { bsonType: "objectId" },
@@ -88,8 +89,6 @@ const COLLECTION_VALIDATORS: Record<string, Record<string, unknown>> = {
           bsonType: "object",
           additionalProperties: { bsonType: "string", maxLength: 160 },
         },
-        approved: { bsonType: "bool" },
-        publishedAt: { bsonType: ["date", "null"] },
         createdAt: { bsonType: "date" },
         updatedAt: { bsonType: "date" },
       },
@@ -158,6 +157,11 @@ export async function ensureCollectionValidators(): Promise<void> {
       await db.createCollection(name, options);
     }
   }
+
+  await db.collection("vehicles").updateMany(
+    { $or: [{ approved: { $exists: true } }, { publishedAt: { $exists: true } }] },
+    { $unset: { approved: "", publishedAt: "" } },
+  );
 
   logger.info("MongoDB collection schema validators enforced", {
     collections: Object.keys(COLLECTION_VALIDATORS),

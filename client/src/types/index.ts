@@ -2,6 +2,7 @@ export interface SiteSettings {
   phone: string;
   whatsapp: string;
   email: string;
+  website: string;
   hours: string;
   address: string;
   map: string;
@@ -27,8 +28,6 @@ export interface Vehicle {
   images: string[];
   description: string;
   specs: Record<string, string>;
-  approved: boolean;
-  publishedAt: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -41,7 +40,6 @@ export interface VehiclePayload {
   description: string;
   specs: Record<string, string>;
   images: string[];
-  approved: boolean;
 }
 
 export interface CatalogData {

@@ -1,13 +1,7 @@
 import type { SiteSettings } from "../types/index.js";
-import { ContactActions } from "./ContactActions.js";
+import { formatPhone } from "../utils/format.js";
 
-export function ContactSection({
-  site,
-  showMap = false,
-}: {
-  site: SiteSettings | null;
-  showMap?: boolean;
-}) {
+export function ContactSection({ site }: { site: SiteSettings | null }) {
   if (!site) return null;
 
   return (
@@ -16,53 +10,110 @@ export function ContactSection({
       className="grid grid-cols-1 gap-8 rounded-3xl bg-navy p-6 text-white sm:p-10 lg:grid-cols-[1.25fr_1fr] lg:gap-12 lg:p-14"
     >
       <div>
-        <span className="eyebrow !text-lime">CLAUSE • WEST BENGAL</span>
-        <h2 className="mt-2 text-3xl font-bold tracking-[-0.04em] sm:text-4xl lg:text-[50px] lg:leading-[1.05]">
-          Talk to a dealer
-        </h2>
+        <h2 className="!text-lime text-2xl font-bold tracking-tight sm:text-3xl lg:text-[40px] lg:leading-[1.05]">CLAUSE • WEST BENGAL</h2>
         <p className="mt-4 mb-6 max-w-md text-[#d5e1e6]">
           Ask about prices, vehicle specifications or a showroom visit.
         </p>
-        {site.address && (
-          <p className="mb-6 max-w-md text-[#d5e1e6]">
-            <span className="font-semibold text-white">Showroom:</span> {site.address}
-          </p>
-        )}
-        <ContactActions site={site} onDark fullWidthOnMobile />
       </div>
 
-      {showMap && site.address ? (
-        <iframe
-          className="block h-64 w-full self-center rounded-[20px] border-0 sm:h-80 lg:h-full lg:min-h-72"
-          title="Showroom area"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          src={`https://www.google.com/maps?q=${encodeURIComponent(site.address)}&output=embed`}
-        />
-      ) : (
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 self-center text-sm break-words sm:grid-cols-[auto_1fr] sm:text-base">
-          {site.email && (
-            <>
-              <dt className="text-xs font-bold tracking-wider text-lime uppercase sm:text-sm sm:tracking-normal sm:text-white sm:normal-case">
-                Email
-              </dt>
-              <dd className="-mt-2 sm:mt-0">
-                <a className="underline hover:text-lime" href={`mailto:${site.email}`}>
-                  {site.email}
-                </a>
-              </dd>
-            </>
-          )}
-          {site.hours && (
-            <>
-              <dt className="text-xs font-bold tracking-wider text-lime uppercase sm:text-sm sm:tracking-normal sm:text-white sm:normal-case">
-                Hours
-              </dt>
-              <dd className="-mt-2 sm:mt-0">{site.hours}</dd>
-            </>
-          )}
-        </dl>
-      )}
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-4 1Q4 18 3 7q-1-4 1-4Z" />
+          </svg>
+          <div>
+            <p className="text-sm font-semibold text-white">Mobile</p>
+            <a
+              className="text-lime underline hover:text-lime"
+              href={`tel:+${site.phone}`}
+            >
+              {formatPhone(site.phone)}
+            </a>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+          </svg>
+          <div>
+            <p className="text-sm font-semibold text-white">WhatsApp</p>
+            <a
+              className="text-lime underline hover:text-lime"
+              href={`https://wa.me/${site.whatsapp}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {formatPhone(site.whatsapp)}
+            </a>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm0 0v12" />
+            <path d="M20 4v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2z" />
+          </svg>
+          <div>
+            <p className="text-sm font-semibold text-white">Email</p>
+            <a
+              className="text-lime underline hover:text-lime"
+              href={`mailto:${site.email}`}
+            >
+              {site.email}
+            </a>
+          </div>
+        </div>
+
+        {site.website && (
+          <div className="flex items-center gap-3">
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9c0 2.357.123 4.662.356 6.847l1.195 3.304a3 3 0 01-4.162-1.508L7.997 19.5l1.557-4.324a9 9 0 0110.744-1.071l1.342 1.342a3 3 0 010 4.242M12 12a3 3 0 100-6 3 3 0 000 6z" />
+            </svg>
+            <div>
+              <p className="text-sm font-semibold text-white">Website</p>
+              <a
+                className="text-lime underline hover:text-lime"
+                href={site.website}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {site.website}
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

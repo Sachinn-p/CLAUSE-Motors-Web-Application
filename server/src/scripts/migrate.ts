@@ -30,8 +30,6 @@ interface LegacyVehicleDoc {
   images: string[];
   description?: string;
   specs?: Record<string, string>;
-  approved?: boolean;
-  publishedAt?: Date | null;
 }
 
 interface LegacySettingDoc {
@@ -62,6 +60,7 @@ async function migrate(): Promise<void> {
             phone: parsed.phone,
             whatsapp: parsed.whatsapp,
             email: parsed.email || "",
+            website: parsed.website || "",
             hours: parsed.hours || "",
             address: parsed.address || "",
             mapUrl: parsed.map || "",
@@ -128,7 +127,6 @@ async function migrate(): Promise<void> {
             (typeof v.category === "number" ? categoryIdMap.get(v.category) : undefined) ??
             v.categoryId ??
             fallbackCategoryId;
-          const approved = Boolean(v.approved);
           return {
             _id: new mongoose.Types.ObjectId(),
             categoryId,
@@ -138,8 +136,6 @@ async function migrate(): Promise<void> {
             images: Array.isArray(v.images) ? v.images : [],
             description: v.description || "",
             specs: v.specs && typeof v.specs === "object" ? v.specs : {},
-            approved,
-            publishedAt: approved ? (v.publishedAt ?? now) : null,
             createdAt: now,
             updatedAt: now,
           };

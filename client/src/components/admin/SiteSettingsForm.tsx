@@ -13,6 +13,7 @@ const SITE_FIELDS: readonly SiteFieldDef[] = [
   { key: "phone", label: "Phone (with 91 prefix)", placeholder: "919876543210", required: true },
   { key: "whatsapp", label: "WhatsApp (with 91 prefix)", placeholder: "919876543210", required: true },
   { key: "email", label: "Public email", placeholder: "dealer@example.com", type: "email" },
+  { key: "website", label: "Website", placeholder: "https://clausemotors.com", type: "url" },
   { key: "hours", label: "Visiting hours", placeholder: "Mon–Sat, 9:30 AM – 6:30 PM" },
   { key: "address", label: "Showroom address", placeholder: "Full approved street address" },
   {

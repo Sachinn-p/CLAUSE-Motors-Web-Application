@@ -5,6 +5,7 @@ export interface ISiteSetting {
   phone: string;
   whatsapp: string;
   email: string;
+  website: string;
   hours: string;
   address: string;
   mapUrl: string;
@@ -19,6 +20,7 @@ const siteSettingSchema = new mongoose.Schema<ISiteSetting>(
     phone: { type: String, required: true, match: /^91[6-9]\d{9}$/ },
     whatsapp: { type: String, required: true, match: /^91[6-9]\d{9}$/ },
     email: { type: String, default: "", maxlength: 400 },
+    website: { type: String, default: "", maxlength: 400 },
     hours: { type: String, default: "", maxlength: 400 },
     address: { type: String, default: "", maxlength: 400 },
     mapUrl: { type: String, default: "", maxlength: 400 },
