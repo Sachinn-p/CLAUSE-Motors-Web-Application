@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { isDatabaseReady } from "../config/database.js";
 import {
+  createInquiry,
   getSiteSettings,
   getVehicleById,
   listCategories,
@@ -8,7 +9,7 @@ import {
 } from "../services/catalogService.js";
 import type { AppConfig } from "../types/models.js";
 import { PUBLIC_ROUTES } from "../utils/constants.js";
-import type { IdParam } from "../validators/schemas.js";
+import type { IdParam, InquiryInput } from "../validators/schemas.js";
 
 export interface PublicController {
   health: RequestHandler;
@@ -17,6 +18,7 @@ export interface PublicController {
   getCategories: RequestHandler;
   getVehicles: RequestHandler;
   getVehicle: RequestHandler;
+  createInquiry: RequestHandler;
   robots: RequestHandler;
   sitemap: RequestHandler;
 }
@@ -30,7 +32,6 @@ export function createPublicController(config: AppConfig): PublicController {
         data: {
           status: dbReady ? "ok" : "degraded",
           database: dbReady ? "connected" : "disconnected",
-          live: config.live,
           uptime: Math.round(process.uptime()),
         },
       });
@@ -40,7 +41,7 @@ export function createPublicController(config: AppConfig): PublicController {
       const site = await getSiteSettings();
       res.json({
         success: true,
-        data: { site, live: config.live },
+        data: { site },
       });
     },
 
@@ -48,11 +49,11 @@ export function createPublicController(config: AppConfig): PublicController {
       const [site, categories, vehicles] = await Promise.all([
         getSiteSettings(),
         listCategories(),
-        listVehicles({ includeDrafts: false, live: config.live }),
+        listVehicles(),
       ]);
       res.json({
         success: true,
-        data: { site, categories, vehicles, live: config.live },
+        data: { site, categories, vehicles },
       });
     },
 
@@ -63,11 +64,7 @@ export function createPublicController(config: AppConfig): PublicController {
 
     async getVehicles(req, res) {
       const search = typeof req.query.q === "string" ? req.query.q : "";
-      const vehicles = await listVehicles({
-        includeDrafts: false,
-        live: config.live,
-        search,
-      });
+      const vehicles = await listVehicles({ search });
       const categoryFilter =
         typeof req.query.category === "string" ? req.query.category.trim() : "";
       const filtered = categoryFilter
@@ -78,25 +75,21 @@ export function createPublicController(config: AppConfig): PublicController {
 
     async getVehicle(req, res) {
       const { id } = req.validatedParams as IdParam;
-      const vehicle = await getVehicleById(id, {
-        includeDrafts: false,
-        live: config.live,
-      });
+      const vehicle = await getVehicleById(id);
       res.json({ success: true, data: vehicle });
     },
 
+    async createInquiry(req, res) {
+      const inquiry = await createInquiry(req.validatedBody as InquiryInput);
+      res.status(201).json({ success: true, data: inquiry });
+    },
+
     robots(_req, res) {
-      const body = config.live
-        ? `User-agent: *\nDisallow: /admin\nDisallow: /api/admin\nSitemap: ${config.origin}/sitemap.xml\n`
-        : "User-agent: *\nDisallow: /\n";
+      const body = `User-agent: *\nDisallow: /admin\nDisallow: /api/admin\nSitemap: ${config.origin}/sitemap.xml\n`;
       res.type("text/plain").send(body);
     },
 
-    sitemap(_req, res, next) {
-      if (!config.live) {
-        next();
-        return;
-      }
+    sitemap(_req, res) {
       const urls = PUBLIC_ROUTES.map(
         (route) => `  <url><loc>${config.origin}${route}</loc></url>`,
       ).join("\n");

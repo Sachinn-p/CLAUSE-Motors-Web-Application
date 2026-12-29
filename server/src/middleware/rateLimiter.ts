@@ -30,3 +30,17 @@ export const loginLimiter = rateLimit({
     },
   },
 });
+
+export const inquiryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: "TOO_MANY_ATTEMPTS",
+      message: "Too many offer requests. Please wait a few minutes and try again.",
+    },
+  },
+});

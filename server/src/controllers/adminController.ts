@@ -3,9 +3,11 @@ import {
   createCategory,
   createVehicle,
   deleteCategory,
+  deleteInquiry,
   deleteVehicle,
   getSiteSettings,
   listCategories,
+  listInquiries,
   listVehicles,
   updateCategory,
   updateSiteSettings,
@@ -28,19 +30,21 @@ export interface AdminController {
   createVehicle: RequestHandler;
   updateVehicle: RequestHandler;
   deleteVehicle: RequestHandler;
+  deleteInquiry: RequestHandler;
 }
 
 export function createAdminController(config: AppConfig): AdminController {
   return {
     async getOverview(_req, res) {
-      const [site, categories, vehicles] = await Promise.all([
+      const [site, categories, vehicles, inquiries] = await Promise.all([
         getSiteSettings(),
         listCategories(),
-        listVehicles({ includeDrafts: true, live: config.live }),
+        listVehicles(),
+        listInquiries(),
       ]);
       res.json({
         success: true,
-        data: { site, categories, vehicles, live: config.live },
+        data: { site, categories, vehicles, inquiries },
       });
     },
 
@@ -86,6 +90,12 @@ export function createAdminController(config: AppConfig): AdminController {
     async deleteVehicle(req, res) {
       const { id } = req.validatedParams as IdParam;
       const result = await deleteVehicle(id);
+      res.json({ success: true, data: result });
+    },
+
+    async deleteInquiry(req, res) {
+      const { id } = req.validatedParams as IdParam;
+      const result = await deleteInquiry(id);
       res.json({ success: true, data: result });
     },
   };

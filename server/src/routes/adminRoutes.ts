@@ -39,6 +39,7 @@ export function createAdminRoutes(config: AppConfig): Router {
     controller.updateVehicle,
   );
   router.delete("/vehicles/:id", validateParams(idParamSchema), controller.deleteVehicle);
+  router.delete("/inquiries/:id", validateParams(idParamSchema), controller.deleteInquiry);
 
   return router;
 }

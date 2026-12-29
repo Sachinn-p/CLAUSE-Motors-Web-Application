@@ -1,16 +1,22 @@
 import mongoose from "mongoose";
 import { Category, type ICategory } from "../models/Category.js";
+import { Inquiry, type IInquiry } from "../models/Inquiry.js";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { Vehicle, type IVehicle } from "../models/Vehicle.js";
-import type { CategoryDto, SiteSettings, VehicleDto, VehiclePayload } from "../types/models.js";
+import type {
+  CategoryDto,
+  InquiryDto,
+  SiteSettings,
+  VehicleDto,
+  VehiclePayload,
+} from "../types/models.js";
 import { AppError } from "../utils/AppError.js";
 import { SITE_DEFAULTS } from "../utils/constants.js";
 import { saveUploadedJpeg } from "../utils/imageStorage.js";
 import { toSlug } from "../utils/slug.js";
+import type { InquiryInput } from "../validators/schemas.js";
 
 interface ListOptions {
-  includeDrafts?: boolean;
-  live?: boolean;
   search?: string;
 }
 
@@ -132,12 +138,8 @@ export async function deleteCategory(id: string): Promise<{ deleted: true; id: s
   return { deleted: true, id };
 }
 
-export async function listVehicles({
-  includeDrafts = false,
-  live = false,
-  search = "",
-}: ListOptions = {}): Promise<VehicleDto[]> {
-  const filter: Record<string, unknown> = !includeDrafts && live ? { approved: true } : {};
+export async function listVehicles({ search = "" }: ListOptions = {}): Promise<VehicleDto[]> {
+  const filter: Record<string, unknown> = {};
   const trimmedSearch = search.trim().slice(0, 100);
   if (trimmedSearch) {
     const pattern = new RegExp(escapeRegex(trimmedSearch), "i");
@@ -153,14 +155,10 @@ export async function listVehicles({
   return rows.map((row) => formatVehicle(row, categoryMap));
 }
 
-export async function getVehicleById(
-  id: string,
-  { includeDrafts = false, live = false }: ListOptions = {},
-): Promise<VehicleDto> {
+export async function getVehicleById(id: string): Promise<VehicleDto> {
   const objectId = new mongoose.Types.ObjectId(id);
-  const filter = !includeDrafts && live ? { _id: objectId, approved: true } : { _id: objectId };
   const [doc, categories] = await Promise.all([
-    Vehicle.findOne(filter).lean(),
+    Vehicle.findById(objectId).lean(),
     Category.find().lean(),
   ]);
   if (!doc) {
@@ -266,11 +264,48 @@ export async function deleteVehicle(id: string): Promise<{ deleted: true; id: st
   return { deleted: true, id };
 }
 
-export async function isImageVisible(
-  filename: string,
-  { isAuthenticated = false, live = false }: { isAuthenticated?: boolean; live?: boolean } = {},
-): Promise<boolean> {
-  const filter =
-    !isAuthenticated && live ? { approved: true, images: filename } : { images: filename };
-  return Boolean(await Vehicle.exists(filter));
+export async function isImageVisible(filename: string): Promise<boolean> {
+  return Boolean(await Vehicle.exists({ images: filename }));
+}
+
+function formatInquiry(doc: IInquiry): InquiryDto {
+  return {
+    id: doc._id.toString(),
+    vehicleId: doc.vehicleId.toString(),
+    vehicleCode: doc.vehicleCode,
+    vehicleName: doc.vehicleName,
+    name: doc.name,
+    phone: doc.phone,
+    location: doc.location,
+    agreedToTerms: Boolean(doc.agreedToTerms),
+    createdAt: doc.createdAt?.toISOString(),
+  };
+}
+
+export async function createInquiry(payload: InquiryInput): Promise<InquiryDto> {
+  const vehicle = await getVehicleById(payload.vehicleId);
+  const doc = await Inquiry.create({
+    vehicleId: new mongoose.Types.ObjectId(vehicle.id),
+    vehicleCode: vehicle.code,
+    vehicleName: vehicle.name,
+    name: payload.name,
+    phone: payload.phone,
+    location: payload.location,
+    agreedToTerms: payload.agreedToTerms,
+  });
+  return formatInquiry(doc.toObject());
+}
+
+export async function listInquiries(): Promise<InquiryDto[]> {
+  const rows = await Inquiry.find().sort({ createdAt: -1, _id: -1 }).lean();
+  return rows.map(formatInquiry);
+}
+
+export async function deleteInquiry(id: string): Promise<{ deleted: true; id: string }> {
+  const objectId = new mongoose.Types.ObjectId(id);
+  const deleted = await Inquiry.findByIdAndDelete(objectId).lean();
+  if (!deleted) {
+    throw new AppError(404, "Inquiry not found.", "NOT_FOUND");
+  }
+  return { deleted: true, id };
 }

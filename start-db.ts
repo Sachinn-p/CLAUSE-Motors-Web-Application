@@ -38,7 +38,6 @@ if (!stop) {
     HOST: "127.0.0.1",
     PORT: process.env.PORT || "4000",
     SITE_URL: process.env.SITE_URL || "http://localhost:4000",
-    LIVE: process.env.LIVE || "no",
     DATA_DIR: process.env.DATA_DIR || "data",
     MONGODB_URI:
       process.env.MONGODB_URI ||

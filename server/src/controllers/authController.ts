@@ -33,7 +33,7 @@ export function createAuthController(config: AppConfig): AuthController {
     me(req, res) {
       res.json({
         success: true,
-        data: { authenticated: Boolean(req.isAuthenticated), live: config.live },
+        data: { authenticated: Boolean(req.isAuthenticated) },
       });
     },
 

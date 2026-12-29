@@ -142,6 +142,43 @@ export const vehicleSchema = z
     path: ["max"],
   });
 
+export const inquirySchema = z.object({
+  vehicleId: objectIdSchema,
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters.")
+    .max(100, "Name must be 100 characters or fewer.")
+    .regex(/^[A-Za-z][A-Za-z\s.'-]*$/, "Enter a valid name (letters and spaces only)."),
+  phone: z
+    .string()
+    .trim()
+    .transform((raw) => {
+      const digits = raw.replace(/[\s\-()]/g, "").replace(/^\+/, "");
+      if (/^91[6-9]\d{9}$/.test(digits)) return digits;
+      if (/^0?[6-9]\d{9}$/.test(digits)) return `91${digits.slice(-10)}`;
+      return digits;
+    })
+    .pipe(
+      z
+        .string()
+        .regex(/^91[6-9]\d{9}$/, "Enter a valid 10-digit mobile number starting with 6–9.")
+        .refine((v) => !/^91(\d)\1{9}$/.test(v), "Enter a valid mobile number."),
+    ),
+  location: z
+    .string()
+    .trim()
+    .min(2, "Enter your city, district, or 6-digit pincode.")
+    .max(120, "Location must be 120 characters or fewer.")
+    .refine((v) => {
+      if (/^\d+$/.test(v)) return /^[1-9]\d{5}$/.test(v);
+      return /[A-Za-z].*[A-Za-z]/.test(v) && /^[A-Za-z0-9][A-Za-z0-9\s,.'-]*$/.test(v);
+    }, "Enter a valid city, district, or 6-digit pincode."),
+  agreedToTerms: z.literal(true, {
+    message: "Please agree to the Terms and Conditions and Privacy Policy.",
+  }),
+});
+
 export const idParamSchema = z.object({
   id: objectIdSchema,
 });
@@ -151,4 +188,5 @@ export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
 export type CategoryInput = z.infer<typeof categorySchema>;
 export type VehicleInput = z.infer<typeof vehicleSchema>;
+export type InquiryInput = z.infer<typeof inquirySchema>;
 export type IdParam = z.infer<typeof idParamSchema>;

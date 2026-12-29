@@ -1,19 +1,17 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { SiteSettings, Vehicle } from "../types/index.js";
 import { formatPrice, imageSrc } from "../utils/format.js";
 import { LoadingGrid } from "./LoadingState.js";
-import { VehicleModal } from "./VehicleModal.js";
 
 interface CatalogGridProps {
   vehicles: Vehicle[];
   site: SiteSettings | null;
-  live: boolean;
   loading: boolean;
   error: string;
 }
 
-export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGridProps) {
+export function CatalogGrid({ vehicles, site, loading, error }: CatalogGridProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [categoryFilter, setCategoryFilter] = useState("");
   const query = searchParams.get("q") || "";
@@ -43,24 +41,6 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
     setSearchParams(next, { replace: true });
   };
 
-  const selectedId = searchParams.get("model") || "";
-  const selectedVehicle = useMemo(
-    () => (selectedId ? vehicles.find((v) => v.id === selectedId) || null : null),
-    [vehicles, selectedId],
-  );
-
-  const openModal = (id: string): void => {
-    const next = new URLSearchParams(searchParams);
-    next.set("model", id);
-    setSearchParams(next, { replace: true });
-  };
-
-  const closeModal = (): void => {
-    const next = new URLSearchParams(searchParams);
-    next.delete("model");
-    setSearchParams(next, { replace: true });
-  };
-
   return (
     <section className="py-9 sm:py-14 lg:py-16">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -71,15 +51,26 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
           </h2>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-64">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center md:pb-1.5">
+          <div className="relative w-full sm:w-72 md:w-80">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+            </svg>
             <input
               type="search"
               aria-label="Search models"
-              placeholder="Search model code or details..."
+              placeholder="Search by code or details..."
               value={query}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="form-input pr-9"
+              className="form-input h-[42px] !rounded-full !border-border-subtle !py-2 !pr-9 !pl-10 !text-sm shadow-xs focus:!border-green"
             />
             {query && (
               <button
@@ -95,7 +86,7 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
 
           {categories.length > 1 ? (
             <select
-              className="form-input w-full sm:max-w-[200px]"
+              className="form-input h-[42px] w-full !rounded-full !border-border-subtle !py-2 !text-sm shadow-xs sm:w-auto sm:min-w-[170px]"
               aria-label="Filter by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
@@ -109,7 +100,7 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
             </select>
           ) : (
             !loading && (
-              <span className="hidden rounded-full bg-mist px-4 py-2 text-sm font-bold whitespace-nowrap text-navy sm:inline-block">
+              <span className="inline-flex h-[42px] w-fit shrink-0 items-center rounded-full border border-border-subtle bg-mist px-4 text-sm font-bold whitespace-nowrap text-navy">
                 {visibleVehicles.length} {visibleVehicles.length === 1 ? "model" : "models"}
               </span>
             )
@@ -161,10 +152,9 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
               key={vehicle.id}
               className="flex flex-col overflow-hidden rounded-[20px] border border-border-subtle bg-white transition-shadow hover:shadow-md"
             >
-              <button
-                type="button"
+              <Link
                 aria-label={`View CLAUSE ${vehicle.code}`}
-                onClick={() => openModal(vehicle.id)}
+                to={`/models/${vehicle.id}`}
                 className="group block w-full bg-mist p-3"
               >
                 <img
@@ -173,7 +163,7 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
                   alt={`CLAUSE ${vehicle.code}`}
                   className="block h-[240px] w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.03] sm:h-[250px] lg:h-[280px] motion-reduce:transition-none"
                 />
-              </button>
+              </Link>
 
               <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <span className="eyebrow">{vehicle.name}</span>
@@ -184,16 +174,15 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
                   {formatPrice(vehicle)}
                 </p>
 
-                <button
-                  type="button"
-                  onClick={() => openModal(vehicle.id)}
+                <Link
+                  to={`/models/${vehicle.id}`}
                   className="mt-auto flex w-full items-center justify-between border-t border-border-subtle pt-4 pb-2.5 text-[15px] font-bold text-navy transition-colors hover:text-green"
                 >
                   View Details
                   <span className="text-2xl leading-none text-green" aria-hidden="true">
                     ↗
                   </span>
-                </button>
+                </Link>
 
                 {site && (
                   <div className="flex items-center gap-5 text-sm font-bold text-green">
@@ -215,13 +204,6 @@ export function CatalogGrid({ vehicles, site, live, loading, error }: CatalogGri
           ))}
         </div>
       )}
-
-      <VehicleModal
-        vehicle={selectedVehicle}
-        site={site}
-        live={live}
-        onClose={closeModal}
-      />
     </section>
   );
 }

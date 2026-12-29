@@ -48,14 +48,34 @@ export interface CatalogData {
   site: SiteSettings;
   categories: Category[];
   vehicles: Vehicle[];
-  live: boolean;
 }
 
-export interface AdminOverview extends CatalogData {}
+export interface Inquiry {
+  id: string;
+  vehicleId: string;
+  vehicleCode: string;
+  vehicleName: string;
+  name: string;
+  phone: string;
+  location: string;
+  agreedToTerms: boolean;
+  createdAt?: string;
+}
+
+export interface InquiryPayload {
+  vehicleId: string;
+  name: string;
+  phone: string;
+  location: string;
+  agreedToTerms: boolean;
+}
+
+export interface AdminOverview extends CatalogData {
+  inquiries: Inquiry[];
+}
 
 export interface AuthStatus {
   authenticated: boolean;
-  live: boolean;
 }
 
 export interface PasswordChangePayload {

@@ -44,12 +44,23 @@ export interface VehiclePayload {
   approved: boolean;
 }
 
+export interface InquiryDto {
+  id: string;
+  vehicleId: string;
+  vehicleCode: string;
+  vehicleName: string;
+  name: string;
+  phone: string;
+  location: string;
+  agreedToTerms: boolean;
+  createdAt?: string;
+}
+
 export interface AppConfig {
   nodeEnv: string;
   isProd: boolean;
   port: number;
   host: string;
-  live: boolean;
   origin: string;
   isHttps: boolean;
   allowedOrigins: Set<string>;

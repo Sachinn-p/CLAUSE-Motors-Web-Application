@@ -30,7 +30,6 @@ services:
       MONGODB_URI: mongodb://clause:${DB_PASSWORD:?Set DB_PASSWORD in the environment}@database:27017/clause?authSource=admin
       SITE_URL: ${SITE_URL:-http://localhost:3000}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
-      LIVE: ${LIVE:-no}
       TRUST_PROXY: ${TRUST_PROXY:-no}
     volumes:
       - image-data:/app/data

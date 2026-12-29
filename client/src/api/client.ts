@@ -5,6 +5,8 @@ import type {
   AuthStatus,
   CatalogData,
   Category,
+  Inquiry,
+  InquiryPayload,
   PasswordChangePayload,
   SiteSettings,
   Vehicle,
@@ -61,6 +63,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 export const api = {
   getCatalog: (): Promise<CatalogData> => request<CatalogData>("/api/catalog"),
+  createInquiry: (data: InquiryPayload): Promise<Inquiry> =>
+    request<Inquiry>("/api/inquiries", { method: "POST", body: data }),
   getAuthStatus: (): Promise<AuthStatus> => request<AuthStatus>("/api/auth/me"),
   login: (password: string): Promise<{ authenticated: boolean }> =>
     request<{ authenticated: boolean }>("/api/auth/login", {
@@ -89,6 +93,10 @@ export const api = {
     request<Vehicle>(`/api/admin/vehicles/${id}`, { method: "PUT", body: data }),
   deleteVehicle: (id: string): Promise<{ deleted: boolean; id: string }> =>
     request<{ deleted: boolean; id: string }>(`/api/admin/vehicles/${id}`, {
+      method: "DELETE",
+    }),
+  deleteInquiry: (id: string): Promise<{ deleted: boolean; id: string }> =>
+    request<{ deleted: boolean; id: string }>(`/api/admin/inquiries/${id}`, {
       method: "DELETE",
     }),
 };

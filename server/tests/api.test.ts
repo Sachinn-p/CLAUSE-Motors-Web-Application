@@ -17,6 +17,7 @@ import {
 import {
   categorySchema,
   changePasswordSchema,
+  inquirySchema,
   siteSettingsSchema,
   vehicleSchema,
 } from "../src/validators/schemas.js";
@@ -40,15 +41,13 @@ interface ApiCallResult {
   } | null;
 }
 
-test("env validation enforces HTTPS SITE_URL when LIVE=yes", () => {
-  assert.throws(
-    () => createConfig({ LIVE: "yes", SITE_URL: "http://example.com" }),
-    /https:\/\//i,
-  );
-  const cfg = createConfig({ LIVE: "yes", SITE_URL: "https://example.com" });
-  assert.equal(cfg.live, true);
+test("env validation parses SITE_URL origin and HTTPS flag", () => {
+  const cfg = createConfig({ SITE_URL: "https://example.com" });
   assert.equal(cfg.isHttps, true);
   assert.equal(cfg.origin, "https://example.com");
+  const localCfg = createConfig({ SITE_URL: "http://localhost:4000" });
+  assert.equal(localCfg.isHttps, false);
+  assert.equal(localCfg.origin, "http://localhost:4000");
 });
 
 test("validators accept valid inputs and reject invalid ones", () => {
@@ -96,6 +95,31 @@ test("validators accept valid inputs and reject invalid ones", () => {
   assert.throws(() =>
     vehicleSchema.parse({ ...validVehicle, specs: { prototype: "bad" } }),
   );
+
+  const validInquiry = inquirySchema.parse({
+    vehicleId: sampleObjectId,
+    name: "  Rahul Das  ",
+    phone: "98765 43210",
+    location: "Kolkata",
+    agreedToTerms: true,
+  });
+  assert.equal(validInquiry.name, "Rahul Das");
+  assert.equal(validInquiry.phone, "919876543210");
+  assert.equal(
+    inquirySchema.parse({ ...validInquiry, phone: "+91-9876543210" }).phone,
+    "919876543210",
+  );
+  assert.throws(() => inquirySchema.parse({ ...validInquiry, phone: "12345" }));
+  assert.throws(() => inquirySchema.parse({ ...validInquiry, phone: "9999999999" }));
+  assert.throws(() => inquirySchema.parse({ ...validInquiry, name: "12345" }));
+  assert.throws(() => inquirySchema.parse({ ...validInquiry, name: "A" }));
+  assert.equal(
+    inquirySchema.parse({ ...validInquiry, location: "700001" }).location,
+    "700001",
+  );
+  assert.throws(() => inquirySchema.parse({ ...validInquiry, location: "00012" }));
+  assert.throws(() => inquirySchema.parse({ ...validInquiry, agreedToTerms: false }));
+  assert.throws(() => inquirySchema.parse({ ...validInquiry, location: "a" }));
 
   assert.throws(() =>
     changePasswordSchema.parse({
@@ -154,7 +178,7 @@ test(
     let child: ChildProcess | undefined;
     let cookie = "";
 
-    async function startServer(live: boolean): Promise<void> {
+    async function startServer(): Promise<void> {
       const serverEntry = path.join(ROOT_DIR, "server/src/index.ts");
       const tsxLoader = path.join(ROOT_DIR, "node_modules/tsx/dist/cli.mjs");
       child = spawn(process.execPath, [tsxLoader, serverEntry], {
@@ -164,9 +188,8 @@ test(
           DATA_DIR: tempDir,
           PORT: port,
           HOST: "127.0.0.1",
-          SITE_URL: live ? "https://example.org" : url,
+          SITE_URL: url,
           CORS_ORIGIN: url,
-          LIVE: live ? "yes" : "no",
         },
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -223,7 +246,7 @@ test(
       return { res, json };
     };
 
-    await startServer(false);
+    await startServer();
 
     const health = await api("/api/health");
     assert.equal(health.res.status, 200);
@@ -362,17 +385,9 @@ test(
     await api("/api/auth/logout", { method: "POST" });
     cookie = "";
 
-    child!.kill();
-    await once(child!, "exit");
-    await startServer(true);
-
-    const liveCatalog = await api("/api/catalog");
-    assert.equal(liveCatalog.res.status, 200);
-    assert.equal(liveCatalog.json?.data?.vehicles.length, 1);
-    assert.equal(liveCatalog.json?.data?.vehicles[0].code, "ASI016");
-
-    const draftImage = await fetch(`${url}/images/${draftImageName}`);
-    assert.equal(draftImage.status, 404);
+    const catalogAfter = await api("/api/catalog");
+    assert.equal(catalogAfter.res.status, 200);
+    assert.equal(catalogAfter.json?.data?.vehicles.length, 2);
 
     // Delete draft vehicle as authenticated owner
     const reLogin = await api("/api/auth/login", {
@@ -385,5 +400,6 @@ test(
     assert.equal(delVehicle.res.status, 200);
     const delVehicleAgain = await api(`/api/admin/vehicles/${draftId}`, { method: "DELETE" });
     assert.equal(delVehicleAgain.res.status, 404);
+    assert.equal((await fetch(`${url}/images/${draftImageName}`)).status, 404);
   },
 );

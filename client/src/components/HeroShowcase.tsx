@@ -68,7 +68,7 @@ export function HeroShowcase({ vehicles }: { vehicles: Vehicle[] }) {
               className="h-full w-full object-cover"
             />
             <Link
-              to={`/models?model=${vehicle.id}`}
+              to={`/models/${vehicle.id}`}
               className="absolute bottom-5 left-3.5 z-10 max-w-[calc(100%-116px)] truncate text-sm font-bold text-white transition-colors hover:text-lime sm:bottom-8 sm:left-7 sm:text-base"
             >
               CLAUSE {vehicle.code} ↗

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Admin } from "../models/Admin.js";
 import { Category } from "../models/Category.js";
+import { Inquiry } from "../models/Inquiry.js";
 import { Session } from "../models/Session.js";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { Vehicle } from "../models/Vehicle.js";
@@ -94,6 +95,34 @@ const COLLECTION_VALIDATORS: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  inquiries: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: [
+        "_id",
+        "vehicleId",
+        "vehicleCode",
+        "vehicleName",
+        "name",
+        "phone",
+        "location",
+        "agreedToTerms",
+      ],
+      additionalProperties: false,
+      properties: {
+        _id: { bsonType: "objectId" },
+        vehicleId: { bsonType: "objectId" },
+        vehicleCode: { bsonType: "string", minLength: 1, maxLength: 48 },
+        vehicleName: { bsonType: "string", minLength: 1, maxLength: 50 },
+        name: { bsonType: "string", minLength: 1, maxLength: 100 },
+        phone: { bsonType: "string", pattern: "^91[6-9][0-9]{9}$" },
+        location: { bsonType: "string", minLength: 2, maxLength: 120 },
+        agreedToTerms: { enum: [true] },
+        createdAt: { bsonType: "date" },
+        updatedAt: { bsonType: "date" },
+      },
+    },
+  },
   sessions: {
     $jsonSchema: {
       bsonType: "object",
@@ -141,6 +170,7 @@ export async function initializeDatabase(): Promise<void> {
     SiteSetting.init(),
     Category.init(),
     Vehicle.init(),
+    Inquiry.init(),
     Session.init(),
   ]);
   await ensureCollectionValidators();

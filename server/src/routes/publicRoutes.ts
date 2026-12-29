@@ -1,8 +1,9 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import { createPublicController } from "../controllers/publicController.js";
-import { validateParams } from "../middleware/validate.js";
+import { inquiryLimiter } from "../middleware/rateLimiter.js";
+import { validateBody, validateParams } from "../middleware/validate.js";
 import type { AppConfig } from "../types/models.js";
-import { idParamSchema } from "../validators/schemas.js";
+import { idParamSchema, inquirySchema } from "../validators/schemas.js";
 
 export function createPublicRoutes(config: AppConfig): Router {
   const router = Router();
@@ -14,6 +15,13 @@ export function createPublicRoutes(config: AppConfig): Router {
   router.get("/categories", controller.getCategories);
   router.get("/vehicles", controller.getVehicles);
   router.get("/vehicles/:id", validateParams(idParamSchema), controller.getVehicle);
+  router.post(
+    "/inquiries",
+    inquiryLimiter,
+    express.json({ limit: "8kb" }),
+    validateBody(inquirySchema),
+    controller.createInquiry,
+  );
 
   return router;
 }

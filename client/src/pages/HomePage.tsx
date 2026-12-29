@@ -7,7 +7,7 @@ import { useDocumentMeta } from "../utils/format.js";
 
 export function HomePage() {
   useDocumentMeta("Home");
-  const { site, vehicles, live, loading, error } = useSite();
+  const { site, vehicles, loading, error } = useSite();
 
   return (
     <Layout>
@@ -15,7 +15,6 @@ export function HomePage() {
       <CatalogGrid
         vehicles={vehicles}
         site={site}
-        live={live}
         loading={loading}
         error={error}
       />

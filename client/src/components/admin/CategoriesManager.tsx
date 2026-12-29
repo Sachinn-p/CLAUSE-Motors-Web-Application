@@ -1,28 +1,36 @@
 import { type FormEvent, useState } from "react";
-import type { Category, ToastType } from "../../types/index.js";
+import type { Category, ToastType, Vehicle } from "../../types/index.js";
 
 interface CategoryRowProps {
-  category: Category | null;
+  category: Category;
+  vehicleCount: number;
   onSave: (id: string, name: string) => Promise<void>;
-  onDelete?: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
   onNotify: (message: string, type?: ToastType) => void;
 }
 
-function CategoryRow({ category, onSave, onDelete, onNotify }: CategoryRowProps) {
-  const [name, setName] = useState(category?.name || "");
+function CategoryRow({
+  category,
+  vehicleCount,
+  onSave,
+  onDelete,
+  onNotify,
+}: CategoryRowProps) {
+  const [name, setName] = useState(category.name);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
+
+  const dirty = name.trim() !== category.name;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setError("");
     setSaving(true);
     try {
-      await onSave(category?.id || "", name);
-      if (!category) setName("");
-      onNotify(category ? "Category renamed." : "Category added.", "success");
+      await onSave(category.id, name);
+      onNotify("Category renamed.", "success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save category.");
     } finally {
@@ -31,7 +39,6 @@ function CategoryRow({ category, onSave, onDelete, onNotify }: CategoryRowProps)
   };
 
   const handleDelete = async (): Promise<void> => {
-    if (!category || !onDelete) return;
     setError("");
     setDeleting(true);
     try {
@@ -47,65 +54,71 @@ function CategoryRow({ category, onSave, onDelete, onNotify }: CategoryRowProps)
   };
 
   return (
-    <form className="mt-4 max-w-2xl" onSubmit={handleSubmit}>
+    <form className="p-4 sm:p-5" onSubmit={handleSubmit}>
       {error && (
         <div
-          className="mb-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm font-semibold text-danger"
+          className="mb-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-sm font-semibold text-danger"
           role="alert"
         >
           {error}
         </div>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label
-          className="grid flex-1 gap-1.5 text-sm font-semibold text-navy"
-          htmlFor={`cat-${category?.id || "new"}`}
-        >
-          {category ? "Category name" : "New category"}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+          <label className="sr-only" htmlFor={`cat-${category.id}`}>
+            Category name
+          </label>
           <input
-            id={`cat-${category?.id || "new"}`}
-            className="form-input"
+            id={`cat-${category.id}`}
+            className="form-input !py-2.5 !text-sm sm:max-w-sm"
             value={name}
             maxLength={50}
             required
             onChange={(e) => setName(e.target.value)}
           />
-        </label>
+          <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-mist px-3 py-1 text-xs font-bold text-muted">
+            {vehicleCount} {vehicleCount === 1 ? "model" : "models"}
+          </span>
+        </div>
+
         <div className="flex flex-wrap gap-2">
           <button
-            className="btn-primary flex-1 sm:flex-none"
+            className="btn-primary !rounded-xl !px-4 !py-2.5 !text-xs"
             type="submit"
-            disabled={saving || deleting}
+            disabled={saving || deleting || !dirty}
           >
-            {saving ? "Saving..." : category ? "Rename" : "Add category"}
+            {saving ? "Saving..." : "Rename"}
           </button>
 
-          {category && onDelete && !confirmDelete && (
+          {!confirmDelete ? (
             <button
               type="button"
-              disabled={saving || deleting}
+              disabled={saving || deleting || vehicleCount > 0}
+              title={
+                vehicleCount > 0
+                  ? "Reassign or delete models in this category first."
+                  : "Delete category"
+              }
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center justify-center rounded-full border border-danger-border bg-danger-bg px-4 py-3 text-sm font-bold text-danger transition-colors hover:bg-danger hover:text-white"
+              className="rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs font-bold text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-45"
             >
               Delete
             </button>
-          )}
-
-          {category && onDelete && confirmDelete && (
+          ) : (
             <>
               <button
                 type="button"
                 disabled={deleting}
                 onClick={() => void handleDelete()}
-                className="inline-flex items-center justify-center rounded-full bg-danger px-4 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
+                className="rounded-xl bg-danger px-4 py-2.5 text-xs font-bold text-white hover:opacity-90"
               >
-                {deleting ? "Deleting..." : "Confirm delete"}
+                {deleting ? "Deleting..." : "Confirm"}
               </button>
               <button
                 type="button"
                 disabled={deleting}
                 onClick={() => setConfirmDelete(false)}
-                className="btn-alt !px-4 !py-3 !text-sm"
+                className="rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs font-bold text-navy hover:bg-mist"
               >
                 Cancel
               </button>
@@ -119,6 +132,7 @@ function CategoryRow({ category, onSave, onDelete, onNotify }: CategoryRowProps)
 
 interface CategoriesManagerProps {
   categories: Category[];
+  vehicles: Vehicle[];
   onSave: (id: string, name: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onNotify: (message: string, type?: ToastType) => void;
@@ -126,23 +140,87 @@ interface CategoriesManagerProps {
 
 export function CategoriesManager({
   categories,
+  vehicles,
   onSave,
   onDelete,
   onNotify,
 }: CategoriesManagerProps) {
+  const [newName, setNewName] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState("");
+
+  const handleAdd = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    setAddError("");
+    setAdding(true);
+    try {
+      await onSave("", newName);
+      setNewName("");
+      onNotify("Category added.", "success");
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Unable to add category.");
+    } finally {
+      setAdding(false);
+    }
+  };
+
   return (
-    <details className="group panel-card">
-      <summary className="panel-summary">Categories ({categories.length})</summary>
-      {categories.map((cat) => (
-        <CategoryRow
-          key={cat.id}
-          category={cat}
-          onSave={onSave}
-          onDelete={onDelete}
-          onNotify={onNotify}
-        />
-      ))}
-      <CategoryRow category={null} onSave={onSave} onNotify={onNotify} />
-    </details>
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs sm:p-6">
+        <h2 className="text-lg font-bold tracking-tight text-navy">Add a category</h2>
+        <p className="mt-1 text-sm text-muted">
+          Organise models by vehicle type (e.g., E-Rickshaw, E-Loader, Passenger Cart).
+        </p>
+        <form className="mt-4 flex flex-col gap-3 sm:flex-row" onSubmit={handleAdd}>
+          <label className="sr-only" htmlFor="cat-new">
+            New category
+          </label>
+          <input
+            id="cat-new"
+            className="form-input !py-2.5 !text-sm sm:max-w-sm"
+            placeholder="e.g. E-Loader"
+            value={newName}
+            maxLength={50}
+            required
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <button
+            className="btn-primary !rounded-xl !px-5 !py-2.5 !text-sm sm:w-fit"
+            type="submit"
+            disabled={adding}
+          >
+            {adding ? "Adding..." : "+ Add category"}
+          </button>
+        </form>
+        {addError && (
+          <div
+            className="mt-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-sm font-semibold text-danger"
+            role="alert"
+          >
+            {addError}
+          </div>
+        )}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-xs">
+        <div className="border-b border-border-subtle px-5 py-4">
+          <h3 className="text-base font-bold text-navy">
+            Existing categories ({categories.length})
+          </h3>
+        </div>
+        <div className="divide-y divide-border-subtle">
+          {categories.map((cat) => (
+            <CategoryRow
+              key={cat.id}
+              category={cat}
+              vehicleCount={vehicles.filter((v) => v.category === cat.id).length}
+              onSave={onSave}
+              onDelete={onDelete}
+              onNotify={onNotify}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

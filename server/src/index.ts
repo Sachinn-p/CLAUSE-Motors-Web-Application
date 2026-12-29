@@ -17,7 +17,6 @@ async function start(): Promise<void> {
     logger.info("CLAUSE server listening", {
       url: env.origin,
       admin: `${env.origin}/admin`,
-      mode: env.live ? "LIVE" : "PREVIEW",
       env: env.nodeEnv,
     });
   });

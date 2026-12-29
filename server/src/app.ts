@@ -61,7 +61,7 @@ export function createApp(config: AppConfig): Express {
   );
 
   app.use((req, res, next) => {
-    if (!config.live || req.path.startsWith("/admin") || req.path.startsWith("/api/admin")) {
+    if (req.path.startsWith("/admin") || req.path.startsWith("/api/admin")) {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
     }
     res.setHeader("Cache-Control", "no-store");
@@ -84,10 +84,7 @@ export function createApp(config: AppConfig): Express {
       res.status(404).type("text/plain").send("Not found");
       return;
     }
-    const visible = await isImageVisible(filename, {
-      isAuthenticated: Boolean(req.isAuthenticated),
-      live: config.live,
-    });
+    const visible = await isImageVisible(filename);
     if (!visible || !fs.existsSync(safePath)) {
       res.status(404).type("text/plain").send("Not found");
       return;

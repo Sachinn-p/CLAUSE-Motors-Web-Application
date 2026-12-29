@@ -44,6 +44,7 @@ interface VehicleFormProps {
   categories: Category[];
   onSave: (id: string, payload: VehiclePayload) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
+  onCancel?: () => void;
   onNotify: (message: string, type?: ToastType) => void;
 }
 
@@ -52,6 +53,7 @@ export function VehicleForm({
   categories,
   onSave,
   onDelete,
+  onCancel,
   onNotify,
 }: VehicleFormProps) {
   const [form, setForm] = useState<VehicleFormState>(() =>
@@ -67,6 +69,8 @@ export function VehicleForm({
 
   useEffect(() => {
     setForm(buildInitialState(vehicle, categories));
+    setConfirmDelete(false);
+    setError("");
   }, [vehicle, categories]);
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -137,6 +141,7 @@ export function VehicleForm({
         vehicle ? `Model ${form.code} updated.` : `Model ${form.code} added.`,
         "success",
       );
+      onCancel?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save model.");
     } finally {
@@ -152,6 +157,7 @@ export function VehicleForm({
       await onDelete(vehicle.id);
       setConfirmDelete(false);
       onNotify(`Model ${vehicle.code} deleted.`, "success");
+      onCancel?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to delete model.");
       setConfirmDelete(false);
@@ -163,23 +169,37 @@ export function VehicleForm({
   const specKeys = Object.keys(form.specs);
 
   return (
-    <details className="group panel-card">
-      <summary className="panel-summary">
-        <span className="truncate">{vehicle ? vehicle.code : "+ Add a model"}</span>
+    <div className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+        <div>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="mb-1.5 inline-flex items-center gap-1 text-xs font-bold text-green hover:underline"
+            >
+              ← Back to models
+            </button>
+          )}
+          <h2 className="text-xl font-bold tracking-tight text-navy">
+            {vehicle ? `Edit CLAUSE ${vehicle.code}` : "Add new model"}
+          </h2>
+        </div>
+
         {vehicle && (
           <span
-            className={`ml-auto inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${
-              vehicle.approved
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${
+              form.approved
                 ? "border-success-border bg-success-bg text-success"
                 : "border-warning-border bg-warning-bg text-warning"
             }`}
           >
-            {vehicle.approved ? "Approved" : "Draft"}
+            {form.approved ? "Approved" : "Draft"}
           </span>
         )}
-      </summary>
+      </div>
 
-      <form className="mt-4 grid max-w-3xl gap-4" onSubmit={handleSubmit}>
+      <form className="mt-5 grid max-w-4xl gap-6" onSubmit={handleSubmit}>
         {error && (
           <div
             className="rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm font-semibold text-danger"
@@ -189,116 +209,148 @@ export function VehicleForm({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label
-            className="grid gap-1.5 text-sm font-semibold text-navy"
-            htmlFor={`cat-select-${formId}`}
-          >
-            Category
-            <select
-              id={`cat-select-${formId}`}
-              className="form-input"
-              value={form.category}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, category: e.target.value }))
-              }
-            >
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="grid gap-1.5 text-sm font-semibold text-navy" htmlFor={`code-${formId}`}>
-            Model code
-            <input
-              id={`code-${formId}`}
-              className="form-input"
-              value={form.code}
-              maxLength={48}
-              required
-              onChange={(e) => setForm((prev) => ({ ...prev, code: e.target.value }))}
-            />
-          </label>
-
-          <label className="grid gap-1.5 text-sm font-semibold text-navy" htmlFor={`min-${formId}`}>
-            Minimum price (₹)
-            <input
-              id={`min-${formId}`}
-              type="number"
-              className="form-input"
-              min={1}
-              max={99999999}
-              required
-              value={form.min}
-              onChange={(e) => setForm((prev) => ({ ...prev, min: e.target.value }))}
-            />
-          </label>
-
-          <label className="grid gap-1.5 text-sm font-semibold text-navy" htmlFor={`max-${formId}`}>
-            Maximum price (₹)
-            <input
-              id={`max-${formId}`}
-              type="number"
-              className="form-input"
-              min={1}
-              max={99999999}
-              required
-              value={form.max}
-              onChange={(e) => setForm((prev) => ({ ...prev, max: e.target.value }))}
-            />
-          </label>
-        </div>
-
-        <label className="grid gap-1.5 text-sm font-semibold text-navy" htmlFor={`desc-${formId}`}>
-          Description
-          <textarea
-            id={`desc-${formId}`}
-            className="form-input min-h-[110px] resize-y"
-            maxLength={1200}
-            value={form.description}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, description: e.target.value }))
-            }
-          />
-        </label>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {specKeys.map((label) => (
+        <section className="grid gap-4">
+          <h3 className="text-xs font-bold tracking-wider text-muted uppercase">
+            Basic information &amp; pricing
+          </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label
-              key={label}
               className="grid gap-1.5 text-sm font-semibold text-navy"
-              htmlFor={`spec-${formId}-${label}`}
+              htmlFor={`cat-select-${formId}`}
             >
-              {label}
-              <input
-                id={`spec-${formId}-${label}`}
-                className="form-input"
-                maxLength={160}
-                value={form.specs[label] || ""}
+              Category
+              <select
+                id={`cat-select-${formId}`}
+                className="form-input !py-2.5 !text-sm"
+                value={form.category}
                 onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    specs: { ...prev.specs, [label]: e.target.value },
-                  }))
+                  setForm((prev) => ({ ...prev, category: e.target.value }))
                 }
+              >
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label
+              className="grid gap-1.5 text-sm font-semibold text-navy"
+              htmlFor={`code-${formId}`}
+            >
+              Model code
+              <input
+                id={`code-${formId}`}
+                className="form-input !py-2.5 !text-sm"
+                placeholder="e.g. ASI016"
+                value={form.code}
+                maxLength={48}
+                required
+                onChange={(e) => setForm((prev) => ({ ...prev, code: e.target.value }))}
               />
             </label>
-          ))}
-        </div>
 
-        <div>
-          <p className="text-sm text-muted">
-            Photos ({form.images.length}/{MAX_VEHICLE_IMAGES}) • First image is the cover.
-          </p>
+            <label
+              className="grid gap-1.5 text-sm font-semibold text-navy"
+              htmlFor={`min-${formId}`}
+            >
+              Minimum price (₹)
+              <input
+                id={`min-${formId}`}
+                type="number"
+                className="form-input !py-2.5 !text-sm"
+                min={1}
+                max={99999999}
+                required
+                value={form.min}
+                onChange={(e) => setForm((prev) => ({ ...prev, min: e.target.value }))}
+              />
+            </label>
+
+            <label
+              className="grid gap-1.5 text-sm font-semibold text-navy"
+              htmlFor={`max-${formId}`}
+            >
+              Maximum price (₹)
+              <input
+                id={`max-${formId}`}
+                type="number"
+                className="form-input !py-2.5 !text-sm"
+                min={1}
+                max={99999999}
+                required
+                value={form.max}
+                onChange={(e) => setForm((prev) => ({ ...prev, max: e.target.value }))}
+              />
+            </label>
+          </div>
+
+          <label
+            className="grid gap-1.5 text-sm font-semibold text-navy"
+            htmlFor={`desc-${formId}`}
+          >
+            Description
+            <textarea
+              id={`desc-${formId}`}
+              className="form-input min-h-[110px] resize-y !text-sm"
+              maxLength={1200}
+              placeholder="Short summary shown on the model detail page..."
+              value={form.description}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, description: e.target.value }))
+              }
+            />
+          </label>
+        </section>
+
+        <section className="grid gap-4 border-t border-border-subtle pt-5">
+          <h3 className="text-xs font-bold tracking-wider text-muted uppercase">
+            Specifications
+          </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {specKeys.map((label) => (
+              <label
+                key={label}
+                className="grid gap-1.5 text-sm font-semibold text-navy"
+                htmlFor={`spec-${formId}-${label}`}
+              >
+                {label}
+                <input
+                  id={`spec-${formId}-${label}`}
+                  className="form-input !py-2.5 !text-sm"
+                  maxLength={160}
+                  value={form.specs[label] || ""}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      specs: { ...prev.specs, [label]: e.target.value },
+                    }))
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        </section>
+
+        <section className="grid gap-4 border-t border-border-subtle pt-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-xs font-bold tracking-wider text-muted uppercase">
+              Photos ({form.images.length}/{MAX_VEHICLE_IMAGES})
+            </h3>
+            <span className="text-xs text-muted">First image is used as the cover photo.</span>
+          </div>
+
           {form.images.length > 0 && (
-            <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
               {form.images.map((file, idx) => (
                 <div
                   key={`${file.slice(0, 24)}-${idx}`}
-                  className="rounded-xl border border-border-subtle bg-mist p-2"
+                  className={`rounded-xl border p-2 ${
+                    idx === 0
+                      ? "border-green bg-green-light/30"
+                      : "border-border-subtle bg-mist"
+                  }`}
                 >
                   <img
                     src={imageSrc(file)}
@@ -326,84 +378,102 @@ export function VehicleForm({
               ))}
             </div>
           )}
-        </div>
 
-        <label className="grid gap-1.5 text-sm font-semibold text-navy" htmlFor={`files-${formId}`}>
-          Add photos (JPEG, PNG or WebP, up to five total)
-          <input
-            ref={fileInputRef}
-            id={`files-${formId}`}
-            type="file"
-            className="form-input file:mr-3 file:rounded-full file:border-0 file:bg-mist file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-navy hover:file:bg-green-light"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            disabled={processingPhotos || form.images.length >= MAX_VEHICLE_IMAGES}
-            onChange={handleFileChange}
-          />
-        </label>
-
-        <label
-          className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-navy"
-          htmlFor={`approved-${formId}`}
-        >
-          <input
-            id={`approved-${formId}`}
-            type="checkbox"
-            className="h-4.5 w-4.5 accent-green"
-            checked={form.approved}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, approved: e.target.checked }))
-            }
-          />
-          Approved for public display
-        </label>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            className="btn-primary flex-1 sm:flex-none"
-            type="submit"
-            disabled={saving || deleting || processingPhotos}
+          <label
+            className="grid gap-1.5 text-sm font-semibold text-navy"
+            htmlFor={`files-${formId}`}
           >
-            {processingPhotos
-              ? "Processing photos..."
-              : saving
-                ? "Saving..."
-                : "Save model"}
-          </button>
+            Upload photos (JPEG, PNG or WebP)
+            <input
+              ref={fileInputRef}
+              id={`files-${formId}`}
+              type="file"
+              className="form-input !py-2 !text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-mist file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-navy hover:file:bg-green-light"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={processingPhotos || form.images.length >= MAX_VEHICLE_IMAGES}
+              onChange={handleFileChange}
+            />
+          </label>
+        </section>
 
-          {vehicle && onDelete && !confirmDelete && (
-            <button
-              type="button"
-              disabled={saving || deleting || processingPhotos}
-              onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center justify-center rounded-full border border-danger-border bg-danger-bg px-5 py-3.5 text-sm font-bold text-danger transition-colors hover:bg-danger hover:text-white"
-            >
-              Delete model
-            </button>
-          )}
+        <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
+          <label
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-mist/60 px-4 py-3 text-sm font-semibold text-navy"
+            htmlFor={`approved-${formId}`}
+          >
+            <input
+              id={`approved-${formId}`}
+              type="checkbox"
+              className="h-4.5 w-4.5 accent-green"
+              checked={form.approved}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, approved: e.target.checked }))
+              }
+            />
+            Approved for public display
+          </label>
 
-          {vehicle && onDelete && confirmDelete && (
-            <>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {onCancel && (
               <button
                 type="button"
-                disabled={deleting}
-                onClick={() => void handleDelete()}
-                className="inline-flex items-center justify-center rounded-full bg-danger px-5 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
-              >
-                {deleting ? "Deleting..." : "Confirm delete"}
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setConfirmDelete(false)}
-                className="btn-alt !py-3.5"
+                disabled={saving || deleting}
+                onClick={onCancel}
+                className="btn-alt !rounded-xl !px-5 !py-3 !text-sm"
               >
                 Cancel
               </button>
-            </>
-          )}
-        </div>
+            )}
+
+            <button
+              className="btn-primary !rounded-xl !px-6 !py-3 !text-sm"
+              type="submit"
+              disabled={saving || deleting || processingPhotos}
+            >
+              {processingPhotos
+                ? "Processing photos..."
+                : saving
+                  ? "Saving..."
+                  : vehicle
+                    ? "Save changes"
+                    : "Create model"}
+            </button>
+
+            {vehicle && onDelete && !confirmDelete && (
+              <button
+                type="button"
+                disabled={saving || deleting || processingPhotos}
+                onClick={() => setConfirmDelete(true)}
+                className="rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm font-bold text-danger transition-colors hover:bg-danger hover:text-white"
+              >
+                Delete
+              </button>
+            )}
+
+            {vehicle && onDelete && confirmDelete && (
+              <>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleDelete()}
+                  className="rounded-xl bg-danger px-4 py-3 text-sm font-bold text-white hover:opacity-90"
+                >
+                  {deleting ? "Deleting..." : "Confirm delete"}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="btn-alt !rounded-xl !px-4 !py-3 !text-sm"
+                >
+                  Keep
+                </button>
+              </>
+            )}
+          </div>
+        </section>
       </form>
-    </details>
+    </div>
   );
 }

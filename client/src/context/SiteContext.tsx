@@ -12,7 +12,6 @@ import type { SiteSettings, Vehicle } from "../types/index.js";
 interface SiteContextValue {
   site: SiteSettings | null;
   vehicles: Vehicle[];
-  live: boolean;
   loading: boolean;
   error: string;
   refresh: () => Promise<void>;
@@ -23,7 +22,6 @@ const SiteContext = createContext<SiteContextValue | null>(null);
 export function SiteProvider({ children }: { children: ReactNode }) {
   const [site, setSite] = useState<SiteSettings | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [live, setLive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -33,7 +31,6 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       const data = await api.getCatalog();
       setSite(data.site);
       setVehicles(data.vehicles);
-      setLive(Boolean(data.live));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load catalogue.");
     } finally {
@@ -46,7 +43,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   return (
-    <SiteContext.Provider value={{ site, vehicles, live, loading, error, refresh }}>
+    <SiteContext.Provider value={{ site, vehicles, loading, error, refresh }}>
       {children}
     </SiteContext.Provider>
   );

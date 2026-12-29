@@ -26,14 +26,9 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
     throw new Error("PORT must be an integer between 1 and 65535");
   }
   const host = source.HOST || "127.0.0.1";
-  const live = source.LIVE === "yes";
   const rawSiteUrl = source.SITE_URL || `http://localhost:${port}`;
   const origin = new URL(rawSiteUrl).origin;
   const isHttps = origin.startsWith("https://");
-
-  if (live && !isHttps) {
-    throw new Error("Set SITE_URL to your approved https:// domain when LIVE=yes");
-  }
 
   const rawCors = source.CORS_ORIGIN || "";
   const extraOrigins = rawCors
@@ -43,7 +38,7 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
     .map((s) => new URL(s).origin);
 
   const allowedOrigins = new Set<string>([origin, ...extraOrigins]);
-  if (!isProd && !live) {
+  if (!isProd) {
     allowedOrigins.add(`http://127.0.0.1:${port}`);
     allowedOrigins.add(`http://localhost:${port}`);
     allowedOrigins.add("http://localhost:3000");
@@ -68,7 +63,6 @@ export function createConfig(overrides: Record<string, string | undefined> = {})
     isProd,
     port,
     host,
-    live,
     origin,
     isHttps,
     allowedOrigins,
