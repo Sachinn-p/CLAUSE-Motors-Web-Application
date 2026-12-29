@@ -18,7 +18,7 @@ export function HomePage() {
         loading={loading}
         error={error}
       />
-      <ContactSection site={site} />
+      <ContactSection site={site} showMap />
     </Layout>
   );
 }
